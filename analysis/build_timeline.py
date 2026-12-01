@@ -155,12 +155,15 @@ def load_bridge():
     return s, meta
 
 
-def load_usgs(since=None, months=None, refresh_current=False):
+def load_usgs(since=None, months=None, refresh_current=False, refresh_from=None):
     """Instantaneous values, monthly chunks, cached to analysis/cache/.
 
     The default months are winter 2025-26, which the fitted models were built
     on. A month still in progress is re-fetched only when asked
     (`refresh_current`), so a read never needs the network once it is cached.
+    `refresh_from` (a timestamp) also re-fetches every month from that one on:
+    a month that was in progress at the last update is otherwise left cut off
+    where that update stopped once the calendar rolls over.
     """
     since = WARMUP_START if since is None else since
     frames = []
@@ -170,7 +173,10 @@ def load_usgs(since=None, months=None, refresh_current=False):
     for m in months:
         end = (m + pd.offsets.MonthEnd(1)).strftime("%Y-%m-%d")
         f = CACHE / f"usgs_{m:%Y%m}.json"
-        if not f.exists() or (refresh_current and f"{m:%Y%m}" == this_month):
+        redo = refresh_current and f"{m:%Y%m}" == this_month
+        if refresh_from is not None and f"{m:%Y%m}" >= pd.Timestamp(refresh_from).strftime("%Y%m"):
+            redo = True
+        if not f.exists() or redo:
             r = requests.get(
                 "https://waterservices.usgs.gov/nwis/iv/",
                 params={"format": "json", "sites": USGS_SITE,

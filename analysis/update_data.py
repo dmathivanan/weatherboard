@@ -143,11 +143,18 @@ def water_year_start(now=None):
 
 def update_usgs():
     """Month files for the current water year. Finished months are fetched
-    once; the month in progress is re-fetched every time."""
+    once; every month from the last cached reading on is re-fetched, so a month
+    that was in progress last time is completed after the calendar rolls over."""
     now = pd.Timestamp.now(tz="UTC")
     months = pd.date_range(water_year_start(now).tz_localize(None), now.tz_localize(None), freq="MS")
     before = {f.name for f in bt.CACHE.glob("usgs_*.json")}
-    df, _ = bt.load_usgs(since=water_year_start(now), months=months, refresh_current=True)
+    have = [m for m in months if (bt.CACHE / f"usgs_{m:%Y%m}.json").exists()]
+    last = None
+    if have:
+        cached, _ = bt.load_usgs(since=water_year_start(now), months=have)
+        last = cached.index.max() if len(cached) else None
+    df, _ = bt.load_usgs(since=water_year_start(now), months=months, refresh_current=True,
+                         refresh_from=None if last is None else last.tz_convert(None))
     after = {f.name for f in bt.CACHE.glob("usgs_*.json")}
     print(f"usgs:    {len(after - before)} new month file(s), current month refreshed; "
           f"{len(df)} readings this water year")
