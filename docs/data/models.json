@@ -67,7 +67,7 @@
    {
     "lo": 0.0,
     "hi": 0.1,
-    "n": 1762,
+    "n": 1824,
     "median_s": 15.0,
     "p90_s": 17.0,
     "max_s": 22.0,
@@ -77,7 +77,7 @@
    {
     "lo": 0.1,
     "hi": 0.25,
-    "n": 1255,
+    "n": 1289,
     "median_s": 16.0,
     "p90_s": 18.0,
     "max_s": 21.0,
@@ -87,7 +87,7 @@
    {
     "lo": 0.25,
     "hi": 0.5,
-    "n": 719,
+    "n": 749,
     "median_s": 18.0,
     "p90_s": 20.0,
     "max_s": 24.0,
@@ -97,7 +97,7 @@
    {
     "lo": 0.5,
     "hi": 0.75,
-    "n": 269,
+    "n": 289,
     "median_s": 19.0,
     "p90_s": 23.0,
     "max_s": 33.0,
@@ -107,10 +107,10 @@
    {
     "lo": 0.75,
     "hi": 1.0,
-    "n": 76,
+    "n": 90,
     "median_s": 21.0,
-    "p90_s": 26.5,
-    "max_s": 29.0,
+    "p90_s": 27.0,
+    "max_s": 30.0,
     "pct_ge35": 0.0,
     "pct_ge93": 0.0
    },
@@ -154,7 +154,7 @@
    "max_observed_10min_inhr": 1.62,
    "max_observed_5min_inhr": 2.4,
    "longest_run_s": 134,
-   "runs_in_record": 4126,
+   "runs_in_record": 4286,
    "_note": "rate = station rain in the 10 min ending 5 min after the run starts, in/hr. Continuous running never observed."
   },
   "tail": {
@@ -426,6 +426,6 @@
   "moderate": 16.3,
   "major": 17.8
  },
- "generated": "2026-11-25T16:32:47Z",
+ "generated": "2026-12-01T00:57:07Z",
  "_source": "analysis/export_models.py"
 }
