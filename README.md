@@ -48,6 +48,7 @@ Pulls, each isolated so one dead feed never blanks the file:
 | NOAA CO-OPS 9414290 | predicted Bay high and low tides, 8 days (San Francisco, ft above MLLW) | shown beside the creek crest; not in any model |
 | Open-Meteo, per model | ECMWF IFS and AIFS, GFS, ICON, GEM: each model's own hourly rain, up to 16 days | raw, for comparison (`model_hourly`); not in any model |
 | NOAA CPC | 6-10 day, 8-14 day and monthly outlooks at the house (lean and probability) | read from NOAA's map service (`cpc_outlook`) |
+| Open-Meteo ensembles | GEFS to 35 days, ECMWF ensemble to 15, ECMWF extended range to 46: daily rain for every member | raw, for odds over a week or a trip (`ensembles`); not in any model |
 | Ambient | station rain per local day | needs `AMBIENT_APP_KEY` / `AMBIENT_API_KEY` |
 
 Then it computes the **ground wetness index**: the antecedent precipitation index
@@ -111,11 +112,21 @@ deliberately in neither the crest model nor the tier ladder:
 gauges and finds no tidal signal (dry-weather Ross moves 0.004 in per foot of
 tide, and sat flat through the October 2026 king tides).
 
-**The next two weeks** sets each model's own daily rain side by side (raw),
-next to the NWS grid and the planner's corrected figure, with NOAA's 6-10 day,
-8-14 day and monthly outlooks for the house underneath. It is for seeing what
-is coming and how far the models agree; none of it feeds the crest, the sump
+**The weeks ahead** sets each model's own daily rain side by side (raw), next
+to the NWS grid and the planner's corrected figure. Below that, the ensembles
+give odds by week out to six weeks, and for any range of dates you enter
+(kept in the browser; `planner.html?odds=2026-12-15..2026-12-27` works too):
+the middle run's total and the share of runs with 1 in or more, 3 in or more,
+and at least one 1-inch day. Each row also shows what is normal for those
+dates, from `data/rain_normals.json` (the Kentfield co-op gauge since 1990,
+`analysis/rain_normals.py`), because raw ensemble rain on a 25-50 km grid runs
+at about half of what the gauge here catches. NOAA's 6-10 day, 8-14 day and
+monthly outlooks for the house follow. None of it feeds the crest, the sump
 numbers or the tier.
+
+`node analysis/tier_check.js` prints the tier the planner would show, for the
+default plan and every start date it offers, using the page's own code. It is
+what a scheduled check runs to decide whether to send an alert.
 
 **Save this plan** stores the inputs and outputs in the browser; `storms.html`
 lists saved plans under the storm tables. The tables themselves need no hand

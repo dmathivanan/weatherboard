@@ -14,6 +14,7 @@ Sources
   NWS api.weather.gov  gridded QPF + active alerts for the house
   NOAA CO-OPS          predicted Bay tides (api.tidesandcurrents.noaa.gov)
   NOAA CPC             6-10 day, 8-14 day and monthly outlooks at the house
+  Open-Meteo ensembles GEFS 35-day, ECMWF 15-day and ECMWF extended range, every member
   Open-Meteo           hourly rain, past days + 7-day forecast, per-model too
   CNRFC                6-hourly point QPF, days 1-6 (nearest points, see config)
   CW3E                 maximum forecast AR Scale at the nearest coastal points
@@ -464,6 +465,43 @@ def fetch_tides(days=8):
         "tides": [{"t": x["t"].replace(" ", "T"), "ft": round(float(x["v"]), 2), "type": x["type"]}
                   for x in j["predictions"]],
     }
+
+
+# ---------------------------------------------------------------- ensembles
+
+ENSEMBLES = (   # key, label, url, extra params, days
+    ("gefs", "GEFS (NOAA)", "https://ensemble-api.open-meteo.com/v1/ensemble", {"models": "gfs05"}, 35),
+    ("ecmwf", "ECMWF ensemble", "https://ensemble-api.open-meteo.com/v1/ensemble", {"models": "ecmwf_ifs025"}, 16),
+    ("ec46", "ECMWF extended range", "https://seasonal-api.open-meteo.com/v1/seasonal", {}, 46),
+)
+
+
+def fetch_ensembles():
+    """Every member's daily rain at the house from three ensembles: GEFS out to 35
+    days, the ECMWF ensemble to 15 and ECMWF's extended range to 46. Raw, on
+    grids 25-50 km wide, so the amounts run low here; what they are good for is
+    the odds over a week or a trip, not a storm's date. Each set is
+    {"label", "start" (local date of day 0), "members": [[inches per day], ...]};
+    days a member does not reach are null."""
+    out = {"sets": {}}
+    for key, label, url, extra, days in ENSEMBLES:
+        try:
+            j = get_backoff(url, params={
+                "latitude": LAT, "longitude": LON, "daily": "precipitation_sum",
+                "precipitation_unit": "inch", "timezone": CFG["timezone"], "forecast_days": days,
+                **extra}).json()
+            d = j["daily"]
+            members = [[None if v is None else round(max(v, 0.0), 2) for v in d[k]]
+                       for k in sorted(d) if k.startswith("precipitation_sum")]
+            members = [m for m in members if any(v is not None for v in m)]
+            if len(members) < 5:
+                raise RuntimeError(f"only {len(members)} members returned")
+            out["sets"][key] = {"label": label, "start": d["time"][0], "members": members}
+        except Exception as e:  # noqa: BLE001
+            out.setdefault("errors", {})[key] = err_text(e, 120)
+    if not out["sets"]:
+        raise RuntimeError("no ensemble answered: " + "; ".join(out.get("errors", {}).values())[:150])
+    return out
 
 
 # ---------------------------------------------------------------- CPC outlooks

@@ -52,6 +52,10 @@ table.mdl td.z{color:var(--mute)}
 table.mdl td.wet{font-weight:600}
 table.mdl td.day button{font:inherit;color:var(--water);background:none;border:0;padding:0;cursor:pointer;text-decoration:underline}
 table.mdl tr.sel td{background:rgba(37,99,235,.07)}
+table.mdl td small{color:var(--mute);font-size:.74rem}
+.subh{font-size:.8rem;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);margin:18px 0 6px}
+.rangerow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:.85rem;color:var(--mute);margin-bottom:8px}
+.rangerow input[type=date]{font:inherit;color:var(--ink);background:var(--paper);border:1px solid var(--rule);border-radius:8px;padding:5px 8px}
 </style>
 </head>
 <body>
@@ -162,9 +166,15 @@ table.mdl tr.sel td{background:rgba(37,99,235,.07)}
   </section>
 
   <section class="card">
-    <h2>The next two weeks <span class="sub" id="twosub"></span></h2>
+    <h2>The weeks ahead <span class="sub" id="twosub"></span></h2>
     <div class="tw"><table class="mdl" id="mdl"></table></div>
     <p class="note" id="mdlnote"></p>
+    <div id="enswrap" hidden>
+      <div class="subh">Odds further out, from the ensembles</div>
+      <div class="rangerow"><span>Your own dates:</span><input type="date" id="ensfrom" aria-label="range start"><span>to</span><input type="date" id="ensto" aria-label="range end"><button class="btn ghost" id="ensclear" type="button">Clear</button></div>
+      <div class="tw"><table class="mdl" id="ens"></table></div>
+      <p class="note" id="ensnote"></p>
+    </div>
     <div class="lines" id="cpclines"></div>
     <p class="note" id="cpcnote" style="margin-bottom:0"></p>
   </section>
@@ -508,6 +518,7 @@ table.mdl tr.sel td{background:rgba(37,99,235,.07)}
     src.push(`<b>Per-model 24 h</b>: ECMWF ${fmt(mq.qpf_ecmwf_24h_in)}", GFS ${fmt(mq.qpf_gfs_24h_in)}", HRRR 6 h ${fmt(mq.qpf_hrrr_6h_in)}".`);
     if (F.tides) src.push(`<b>Bay tides</b>: NOAA predictions for ${F.tides.name || F.tides.station} (station ${F.tides.station}), high and low water for 8 days.`);
     if (F.model_hourly) src.push(`<b>Per-model rain</b>: ${Object.values(F.model_hourly.labels || {}).join(", ")} from Open-Meteo, raw, up to 16 days.`);
+    if (F.ensembles) src.push(`<b>Ensembles</b>: ${Object.values(F.ensembles.sets || {}).map(x => x.label + " (" + x.members.length + " runs)").join(", ")} from Open-Meteo, daily rain per run, raw.`);
     if (F.cpc_outlook) src.push(`<b>NOAA CPC outlooks</b>: 6-10 day, 8-14 day and monthly, read at the house from NOAA's map service.`);
     src.push(`<b>CW3E AR scale</b> at the coast off Marin: ${F.ar ? F.ar.ar_category : "–"}${F.ar && F.ar.file_modified ? " (file " + F.ar.file_modified + ")" : ""}.`);
     const w = F.wetness || {};
@@ -566,6 +577,79 @@ table.mdl tr.sel td{background:rgba(37,99,235,.07)}
     $("cpcnote").textContent = P.length ? `Climate Prediction Center outlooks for this location${P[0].issued ? ", issued " + dayStr(P[0].issued).replace(/^\w+, /, "") : ""}. `
       + "They say which way a period leans against normal for the date, not how much rain; a third each way is no signal." : "";
   }
+  /* ---- odds further out: every member of three ensembles, by week and for a chosen range ----
+     Raw model rain on coarse grids runs low at the house, so each row also shows what
+     is normal for those dates (Kentfield gauge, analysis/rain_normals.py). */
+  let NORMALS = null;
+  const RANGE_KEY = "planner.oddsRange";
+  const addDays = (d, n) => new Date(Date.UTC(+d.slice(0, 4), d.slice(5, 7) - 1, +d.slice(8, 10)) + n * 864e5).toISOString().slice(0, 10);
+  const dayDiff = (a, b) => Math.round((Date.UTC(+b.slice(0, 4), b.slice(5, 7) - 1, +b.slice(8, 10)) - Date.UTC(+a.slice(0, 4), a.slice(5, 7) - 1, +a.slice(8, 10))) / 864e5);
+  function ensStats(set, a, b) {
+    const i0 = dayDiff(set.start, a), i1 = dayDiff(set.start, b);
+    if (i0 < 0 || i1 < i0) return null;
+    const tots = [], big = [];
+    set.members.forEach(m => {
+      let sum = 0, mx = 0;
+      for (let i = i0; i <= i1; i++) { if (m[i] == null) return; sum += m[i]; mx = Math.max(mx, m[i]); }
+      tots.push(sum); big.push(mx);
+    });
+    if (tots.length < 5) return null;
+    tots.sort((x, y) => x - y);
+    const share = (arr, t) => Math.round(100 * arr.filter(x => x >= t).length / arr.length);
+    return { n: tots.length, median: tots[Math.floor((tots.length - 1) / 2)], ge1: share(tots, 1), ge3: share(tots, 3), day1: share(big, 1) };
+  }
+  function normalFor(a, b) {
+    if (!NORMALS) return null;
+    let sum = 0;
+    for (let d = a; d <= b; d = addDays(d, 1)) { const x = NORMALS.days[d.slice(5) === "02-29" ? "02-28" : d.slice(5)]; if (!x) return null; sum += x.mean_in; }
+    const wk = dayDiff(a, b) === 6 ? (NORMALS.days[a.slice(5)] || {}).wk_ge1 : null;
+    return { mean: sum, wk };
+  }
+  function paintEnsembles() {
+    const E = (F.ensembles || {}).sets || {}, keys = ["gefs", "ecmwf", "ec46"].filter(k => E[k]);
+    $("enswrap").hidden = !keys.length;
+    if (!keys.length) return;
+    const today = keys.map(k => E[k].start).sort()[0];
+    const lastOf = k => addDays(E[k].start, Math.max(...E[k].members.map(m => m.reduce((a, v, i) => v != null ? i : a, -1))));
+    const end = keys.map(lastOf).sort().pop();
+    let range = null;
+    try { range = JSON.parse(localStorage.getItem(RANGE_KEY) || "null"); } catch {}
+    const q = new URLSearchParams(location.search).get("odds");
+    if (q && /^\d{4}-\d{2}-\d{2}\.\.\d{4}-\d{2}-\d{2}$/.test(q)) range = { from: q.slice(0, 10), to: q.slice(12) };
+    if (range && !(range.from >= today && range.to >= range.from && range.to <= end)) range = null;
+    const fromEl2 = $("ensfrom"), toEl = $("ensto");
+    fromEl2.min = toEl.min = today; fromEl2.max = toEl.max = end;
+    fromEl2.value = range ? range.from : ""; toEl.value = range ? range.to : "";
+    const short = d => dayStr(d).replace(/^\w+, /, "");
+    const rows = [];
+    if (range) rows.push({ a: range.from, b: range.to, own: true });
+    for (let a = today; a <= end; a = addDays(a, 7)) { const b = addDays(a, 6); if (b <= end) rows.push({ a, b }); }
+    const cell = st => !st ? '<td class="z">–</td>'
+      : `<td>${fmt(st.median, 1)} in <small>· ${st.ge1}% · ${st.ge3}% · ${st.day1}%</small></td>`;
+    $("ens").innerHTML = "<thead><tr><th>Dates</th><th>Normal</th>" + keys.map(k => `<th>${E[k].label}</th>`).join("") + "</tr></thead><tbody>"
+      + rows.map(r => {
+        const n = normalFor(r.a, r.b);
+        return `<tr class="${r.own ? "sel" : ""}"><td>${short(r.a)} – ${short(r.b)}${r.own ? " <small>your dates</small>" : ""}</td>`
+          + (n ? `<td>${fmt(n.mean, 1)} in${n.wk != null ? ` <small>· ${n.wk}%</small>` : ""}</td>` : '<td class="z">–</td>')
+          + keys.map(k => cell(ensStats(E[k], r.a, r.b))).join("") + "</tr>";
+      }).join("") + "</tbody>";
+    $("ensnote").innerHTML = "Each ensemble cell is the middle run's total, then the share of runs with <b>1 in or more</b>, with <b>3 in or more</b>, and with <b>at least one 1-inch day</b> ("
+      + keys.map(k => `${E[k].label} ${E[k].members.length} runs`).join(", ") + "). "
+      + "These are raw amounts on grids 25–50 km wide, which have run at about half of what the gauge here catches, so read the odds across weeks and against normal rather than the inches. "
+      + (NORMALS ? `Normal is the ${NORMALS.name} gauge's average for those dates since ${NORMALS.from.slice(0, 4)}; the % beside a week is how often that week brought 1 in or more. ` : "")
+      + "A dash means that ensemble does not reach the whole period. Past two weeks this gives odds for a period, not dates for storms.";
+  }
+  const saveRange = () => {
+    const a = $("ensfrom").value, b = $("ensto").value;
+    try { if (a && b && b >= a) localStorage.setItem(RANGE_KEY, JSON.stringify({ from: a, to: b })); else if (!a && !b) localStorage.removeItem(RANGE_KEY); } catch {}
+    try { const u = new URL(location.href); u.searchParams.delete("odds"); history.replaceState(null, "", u); } catch {}
+    if ((a && b && b >= a) || (!a && !b)) paintEnsembles();
+  };
+  $("ensfrom").addEventListener("change", saveRange);
+  $("ensto").addEventListener("change", saveRange);
+  $("ensclear").addEventListener("click", () => { $("ensfrom").value = ""; $("ensto").value = ""; saveRange(); });
+  loadJSON("data/rain_normals.json").then(n => { NORMALS = n; paintEnsembles(); }).catch(() => paintEnsembles());
+
   $("mdl").addEventListener("click", e => { const c = e.target.closest("[data-day]"); if (c) { setFrom(c.dataset.day); window.scrollTo({ top: 0, behavior: "smooth" }); } });
 
   // ?from=YYYY-MM-DD reopens the planner on that start date

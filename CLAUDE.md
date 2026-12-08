@@ -75,8 +75,14 @@ the tide into the crest model or the tiers.
 `docs/data/forecast.json`, which the six-hourly job fills (cloud sessions usually cannot ask
 Open-Meteo themselves): `model_hourly` holds each model's own hourly rain for up to 16 days
 (ECMWF IFS and AIFS, GFS, ICON, GEM; raw, local hours from `t0`), and `cpc_outlook` holds
-NOAA's 6-10 day, 8-14 day and monthly lean at the house. If the file is hours old, run the
-`forecast` workflow first. The reasoning behind the outlook is in the CPC discussion at
+NOAA's 6-10 day, 8-14 day and monthly lean at the house. `ensembles` holds every member's
+daily rain from GEFS (35 days), the ECMWF ensemble (15) and ECMWF's extended range (46): use
+it for odds over a week or a trip, and compare with `docs/data/rain_normals.json` (normal
+rain by date at Kentfield), since raw ensemble amounts run low here. If the file is hours
+old, run the `forecast` workflow first (`gh api -X POST
+repos/dmathivanan/weatherboard/actions/workflows/forecast.yml/dispatches -f ref=main`).
+`node analysis/tier_check.js` prints the planner's tier for every plan window; it is what the
+scheduled alert check runs. The reasoning behind the outlook is in the CPC discussion at
 www.cpc.ncep.noaa.gov/products/predictions/610day/fxus06.html.
 
 **New pump runs** arrive only when Deepak exports them from the PumpFuse app. Save what he
@@ -135,8 +141,9 @@ running out-of-sample check: this season's storms were not in the fit.
   `pip install requests python-dotenv pandas pyarrow numpy markdown`
 - Hosts the environment must allow: api.weather.gov, api.open-meteo.com, www.cnrfc.noaa.gov,
   cw3e.ucsd.edu, waterservices.usgs.gov, api.water.noaa.gov, rt.ambientweather.net,
-  api.tidesandcurrents.noaa.gov, mapservices.weather.noaa.gov (`forecast.py`),
-  www.cpc.ncep.noaa.gov (the outlook discussion), marin.onerain.com (`update_data.py bridge`),
+  api.tidesandcurrents.noaa.gov, mapservices.weather.noaa.gov, ensemble-api.open-meteo.com,
+  seasonal-api.open-meteo.com (`forecast.py`), www.cpc.ncep.noaa.gov (the outlook
+  discussion), www.ncei.noaa.gov (`rain_normals.py`, Kentfield daily rain), marin.onerain.com (`update_data.py bridge`),
   previous-runs-api.open-meteo.com (`update_data.py forecast`) and dmathivanan.github.io
   (to check the live site after a push). A blocked host shows up as one failed source; the
   others still update.
