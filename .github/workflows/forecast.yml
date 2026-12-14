@@ -1,12 +1,14 @@
 name: forecast
 
-# Six-hourly storm-planner inputs. Replaces the retired 15-minute poll: the
-# product is a planner, not a live monitor, and GitHub's cron is best-effort
-# (expect runs to land late, not on the minute). Writes docs/data/forecast.json
-# and docs/data/rain_daily.json; the pages compute everything else client-side.
+# Storm-planner inputs, asked for every three hours. Replaces the retired
+# 15-minute poll: the product is a planner, not a live monitor. GitHub's cron is
+# best-effort: at one run every six hours it delivered one every 6-19 hours in
+# December 2026, dropping about half the slots, so the schedule asks twice as
+# often to keep the real gap near six hours. Writes docs/data/forecast.json and
+# docs/data/rain_daily.json; the pages compute everything else client-side.
 on:
   schedule:
-    - cron: "17 */6 * * *"
+    - cron: "17 */3 * * *"
   workflow_dispatch:
 
 permissions:

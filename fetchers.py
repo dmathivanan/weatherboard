@@ -516,13 +516,29 @@ CPC_PERIODS = (   # key, label, {element: (service, layer)}
 
 def _cpc_at_house(service, layer):
     """The outlook polygon over the house on one NOAA map layer, or None where the
-    map is unshaded there (no tilt either way)."""
-    j = get(f"{CPC_MAPS}/{service}/MapServer/{layer}/query", params={
-        "geometry": f"{LON},{LAT}", "geometryType": "esriGeometryPoint", "inSR": 4326,
-        "spatialRel": "esriSpatialRelIntersects", "outFields": "*", "returnGeometry": "false", "f": "json"})
-    if "features" not in j:
-        raise RuntimeError(f"cpc {service}/{layer}: {str((j.get('error') or {}).get('message', j))[:100]}")
-    return j["features"][0]["attributes"] if j["features"] else None
+    map is unshaded there (no tilt either way).
+
+    The map service fails now and then for a single layer, with a timeout or a
+    200 that carries "Could not access any server machines" (part of the outlook
+    was lost in 3 of 14 runs in early December 2026), so each layer is asked up
+    to three times."""
+    last = None
+    for attempt in range(3):
+        if attempt:
+            time.sleep(2 * attempt)
+        try:
+            j = get(f"{CPC_MAPS}/{service}/MapServer/{layer}/query", params={
+                "geometry": f"{LON},{LAT}", "geometryType": "esriGeometryPoint", "inSR": 4326,
+                "spatialRel": "esriSpatialRelIntersects", "outFields": "*", "returnGeometry": "false",
+                "f": "json"})
+        except Exception as e:  # noqa: BLE001
+            last = e
+            continue
+        if "features" in j:
+            return j["features"][0]["attributes"] if j["features"] else None
+        msg = (j.get("error") or {}).get("message") or "; ".join(j.get("messages") or []) or str(j)
+        last = RuntimeError(f"cpc {service}/{layer}: {msg[:100]}")
+    raise last
 
 
 def fetch_cpc_outlook():

@@ -143,7 +143,8 @@ the app's own alerts cover the pump.
 2. Repo → Settings → Pages → Deploy from branch `main`, folder `/docs`.
 3. Actions → **forecast** → Run workflow once; the log's last line prints the
    48-h total, peak rate, index and any feed errors. After that it runs on its
-   own every six hours (late, usually; GitHub's cron is best-effort).
+   own. It is scheduled every three hours because GitHub's cron is best-effort and
+   drops about half the slots, so in practice a run lands roughly every six hours.
 4. Locally: `pip install requests python-dotenv`, put the Ambient keys in `.env`,
    `python forecast.py`, then serve `docs/` with any static server.
 

@@ -9,8 +9,9 @@ Live site: https://dmathivanan.github.io/weatherboard/ (Pages deploys `main` →
 
 ## Every session
 1. `git pull --rebase origin main` first. A GitHub Actions bot (`forecast.yml`) commits
-   `docs/data/forecast.json` and `docs/data/rain_daily.json` every six hours, so the clone
-   is usually behind.
+   `docs/data/forecast.json` and `docs/data/rain_daily.json` several times a day, so the
+   clone is usually behind. It is scheduled every three hours, but GitHub drops about half
+   the slots; check `generated_local` in the file before relying on it.
 2. Dependencies come from the cloud setup script (see Cloud session notes). If you install
    in a session, use `python -m pip install ...`, never bare `pip`.
 3. Preview with `python -m http.server 8765 --directory docs`. The pages fetch
