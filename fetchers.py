@@ -62,7 +62,7 @@ def get_backoff(url, headers=UA, attempts=3, timeout=25, **kw):
     raise last
 
 
-_SECRET_ENV = ("AMBIENT_APP_KEY", "AMBIENT_API_KEY", "FLOODBOARD_CONTACT")
+_SECRET_ENV = ("AMBIENT_APP_KEY", "AMBIENT_API_KEY", "FLOODBOARD_CONTACT", "USGS_API_KEY")
 
 
 def err_text(e, limit=200):
@@ -234,21 +234,61 @@ def fetch_ambient_daily(days, mac=None):
 
 # ---------------------------------------------------------------- creek gauges
 
+USGS_API = "https://api.waterdata.usgs.gov/ogcapi/v1/collections/continuous/items"
+
+
+def usgs_readings(site, when, timeout=25):
+    """Stage (00065) and flow (00060) at a USGS gauge, from the USGS Water Data
+    API. It replaces WaterServices (`waterservices.usgs.gov/nwis/iv`), which
+    USGS slowed down in Nov 2026 and switches off on 22 Feb 2027.
+
+    `when` is a look-back ("P7D") or a UTC range ("2026-11-01T00:00:00Z/
+    2026-12-01T00:00:00Z"). Returns {"00065": [(time, value), ...], "00060":
+    [...]}, oldest first, times in UTC as the API writes them. No key is needed;
+    USGS_API_KEY, if set, is sent as a header and buys a higher request limit.
+    """
+    headers = dict(UA)
+    if os.environ.get("USGS_API_KEY"):
+        headers["X-Api-Key"] = os.environ["USGS_API_KEY"]
+    url, params = USGS_API, {
+        "monitoring_location_id": f"USGS-{site}", "parameter_code": "00065,00060",
+        "time": when, "limit": 50000, "skipGeometry": "true",
+        "properties": "time,value,parameter_code", "f": "json"}
+    out = {}
+    for _ in range(20):                      # a page holds 50,000 readings; a month is 6,000
+        r = requests.get(url, params=params, headers=headers, timeout=timeout)
+        r.raise_for_status()
+        j = r.json()
+        for f in j.get("features") or []:
+            p = f["properties"]
+            try:
+                v = float(p["value"])
+            except (TypeError, ValueError):
+                continue
+            if v > -900:                     # the old no-data sentinel, should it survive
+                out.setdefault(p["parameter_code"], []).append((p["time"], v))
+        url = next((k["href"] for k in j.get("links") or [] if k.get("rel") == "next"), None)
+        params = None                        # the next link carries the whole query
+        if not url:
+            break
+    for vals in out.values():
+        vals.sort()
+    return out
+
+
 def fetch_usgs(period="P7D"):
     """Ross: stage and flow series over `period`, plus the latest reading."""
-    j = get("https://waterservices.usgs.gov/nwis/iv/",
-            params={"format": "json", "sites": CFG["usgs_site"],
-                    "parameterCd": "00065,00060", "siteStatus": "all", "period": period})
+    got = usgs_readings(CFG["usgs_site"], period)
     out = {"series": {}}
-    for ts in j["value"]["timeSeries"]:
-        code = ts["variable"]["variableCode"][0]["value"]
-        vals = [v for v in ts["values"][0]["value"] if float(v["value"]) > -900]
+    for code, key in (("00065", "stage_ft"), ("00060", "flow_cfs")):
+        vals = got.get(code)
         if not vals:
             continue
-        key = "stage_ft" if code == "00065" else "flow_cfs"
-        out[key] = float(vals[-1]["value"])
-        out["observed"] = vals[-1]["dateTime"]
-        out["series"][key] = [{"t": v["dateTime"], "v": float(v["value"])} for v in vals]
+        out[key] = vals[-1][1]
+        out["observed"] = max(out.get("observed", ""), vals[-1][0])
+        out["series"][key] = [{"t": t, "v": v} for t, v in vals]
+    if not out["series"]:
+        raise RuntimeError(f"USGS returned no readings for {CFG['usgs_site']} over {period}")
     return out
 
 

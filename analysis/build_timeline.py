@@ -25,7 +25,6 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-import requests
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
@@ -155,6 +154,14 @@ def load_bridge():
     return s, meta
 
 
+def _fetchers():
+    """fetchers.py from the repo root, imported only when a month has to be fetched."""
+    if str(ROOT) not in sys.path:
+        sys.path.insert(0, str(ROOT))
+    import fetchers
+    return fetchers
+
+
 def load_usgs(since=None, months=None, refresh_current=False, refresh_from=None):
     """Instantaneous values, monthly chunks, cached to analysis/cache/.
 
@@ -171,21 +178,31 @@ def load_usgs(since=None, months=None, refresh_current=False, refresh_from=None)
         months = pd.date_range("2025-10-01", "2026-04-01", freq="MS")
     this_month = pd.Timestamp.now(tz="UTC").strftime("%Y%m")
     for m in months:
-        end = (m + pd.offsets.MonthEnd(1)).strftime("%Y-%m-%d")
         f = CACHE / f"usgs_{m:%Y%m}.json"
         redo = refresh_current and f"{m:%Y%m}" == this_month
         if refresh_from is not None and f"{m:%Y%m}" >= pd.Timestamp(refresh_from).strftime("%Y%m"):
             redo = True
         if not f.exists() or redo:
-            r = requests.get(
-                "https://waterservices.usgs.gov/nwis/iv/",
-                params={"format": "json", "sites": USGS_SITE,
-                        "parameterCd": "00065,00060",
-                        "startDT": m.strftime("%Y-%m-%d"), "endDT": end},
-                timeout=120, allow_redirects=True)
-            r.raise_for_status()
-            f.write_text(r.text)
-            print(f"  fetched USGS {m:%Y-%m} ({len(r.content)} bytes)", file=sys.stderr)
+            # The USGS Water Data API (WaterServices is switched off 22 Feb
+            # 2027). The month is asked for in UTC with half a day of overlap,
+            # since the older files run on Pacific days; duplicates are dropped
+            # below. It is saved in the shape WaterServices used, so every
+            # month file reads the same way.
+            F = _fetchers()
+            got = F.usgs_readings(
+                USGS_SITE, f"{m:%Y-%m-%d}T00:00:00Z/"
+                f"{m + pd.offsets.MonthBegin(1) + pd.Timedelta(hours=12):%Y-%m-%dT%H:%M:%SZ}",
+                timeout=120)
+            if got:
+                f.write_text(json.dumps({"source": F.USGS_API, "value": {"timeSeries": [
+                    {"variable": {"variableCode": [{"value": code}]},
+                     "values": [{"value": [{"value": str(v), "dateTime": t} for t, v in vals]}]}
+                    for code, vals in sorted(got.items())]}}))
+                print(f"  fetched USGS {m:%Y-%m} ({sum(map(len, got.values()))} readings)", file=sys.stderr)
+            else:                # a month that has only just begun; keep any file there is
+                print(f"  USGS has no readings for {m:%Y-%m} yet", file=sys.stderr)
+        if not f.exists():
+            continue
         j = json.loads(f.read_text())
         for ts_block in j["value"]["timeSeries"]:
             code = ts_block["variable"]["variableCode"][0]["value"]
