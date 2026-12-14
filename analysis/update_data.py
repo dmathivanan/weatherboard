@@ -24,7 +24,7 @@ After any update it rebuilds docs/data/storms.json, this season's table on the
 storms page, from the files on disk (storm.py build_catalog). That file is part
 of the live site, so commit and push it with the data.
 
-Hosts needed: rt.ambientweather.net, marin.onerain.com, waterservices.usgs.gov,
+Hosts needed: rt.ambientweather.net, marin.onerain.com, api.waterdata.usgs.gov,
 previous-runs-api.open-meteo.com.
 """
 import importlib.util

@@ -132,7 +132,8 @@ running out-of-sample check: this season's storms were not in the fit.
 - `nowcast/` — MRMS radar + pysteps.
 
 ## Secrets
-`AMBIENT_APP_KEY`, `AMBIENT_API_KEY`, optional `FLOODBOARD_CONTACT` (see `.env.template`).
+`AMBIENT_APP_KEY`, `AMBIENT_API_KEY`, optional `FLOODBOARD_CONTACT` and `USGS_API_KEY` (see
+`.env.template`).
 `forecast.py` and `update_data.py station` need them; everything else, including
 `storm.py`, does not. The keys travel in the query string, so never print a raw
 `requests` error: pass it through `fetchers.err_text`. Never commit `.env`.
@@ -141,7 +142,7 @@ running out-of-sample check: this season's storms were not in the fit.
 - Setup script (it runs before the repo is cloned, so packages are named explicitly):
   `pip install requests python-dotenv pandas pyarrow numpy markdown`
 - Hosts the environment must allow: api.weather.gov, api.open-meteo.com, www.cnrfc.noaa.gov,
-  cw3e.ucsd.edu, waterservices.usgs.gov, api.water.noaa.gov, rt.ambientweather.net,
+  cw3e.ucsd.edu, api.waterdata.usgs.gov, api.water.noaa.gov, rt.ambientweather.net,
   api.tidesandcurrents.noaa.gov, mapservices.weather.noaa.gov, ensemble-api.open-meteo.com,
   seasonal-api.open-meteo.com (`forecast.py`), www.cpc.ncep.noaa.gov (the outlook
   discussion), www.ncei.noaa.gov (`rain_normals.py`, Kentfield daily rain), marin.onerain.com (`update_data.py bridge`),

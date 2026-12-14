@@ -46,18 +46,18 @@ async function jget(url) {
 
 /* ---- individual feeds (shapes match poller.py so the pages need no changes) ---- */
 
+// The USGS Water Data API; WaterServices (nwis/iv) is switched off 22 Feb 2027.
 async function liveUsgs() {
-  const j = await jget("https://waterservices.usgs.gov/nwis/iv/?format=json"
-    + "&sites=" + LIVE.usgsSite + "&parameterCd=00065,00060&siteStatus=all");
+  const j = await jget("https://api.waterdata.usgs.gov/ogcapi/v1/collections/latest-continuous/items?f=json"
+    + "&monitoring_location_id=USGS-" + LIVE.usgsSite + "&parameter_code=00065,00060&skipGeometry=true");
   const out = {};
-  for (const ts of j.value.timeSeries) {
-    const code = ts.variable.variableCode[0].value;
-    const vals = ts.values[0].value;
-    if (!vals || !vals.length) continue;
-    const last = vals[vals.length - 1];
-    out[code === "00065" ? "stage_ft" : "flow_cfs"] = parseFloat(last.value);
-    out.observed = last.dateTime;
+  for (const f of j.features || []) {
+    const p = f.properties, v = parseFloat(p.value);
+    if (!isFinite(v) || v < -900) continue;
+    out[p.parameter_code === "00065" ? "stage_ft" : "flow_cfs"] = v;
+    if (!out.observed || p.time > out.observed) out.observed = p.time;
   }
+  if (out.stage_ft == null && out.flow_cfs == null) throw new Error("usgs: no readings");
   return out;
 }
 

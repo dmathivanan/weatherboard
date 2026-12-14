@@ -35,6 +35,7 @@ jobs:
           AMBIENT_APP_KEY: ${{ secrets.AMBIENT_APP_KEY }}
           AMBIENT_API_KEY: ${{ secrets.AMBIENT_API_KEY }}
           FLOODBOARD_CONTACT: ${{ secrets.FLOODBOARD_CONTACT }}
+          USGS_API_KEY: ${{ secrets.USGS_API_KEY }}   # optional; empty is fine
         run: python forecast.py
 
       - name: Commit data
