@@ -403,8 +403,12 @@ def main():
                                    "omc_in" if source == "open_meteo_corrected" else "nws_in"))
     alerts = (nws or {}).get("alerts", [])
     events = [(a.get("event") or "").lower() for a in alerts]
-    flood_watch = any("flood watch" in e for e in events)
-    flood_warning = any("flood warning" in e or "flash flood" in e for e in events)
+    # Coastal (and lakeshore) flood products are about Bay tides, which do not move
+    # this creek (analysis/tide_check.py). They stay in the alert list but do not
+    # count as a Flood Watch or Warning.
+    inland = [e for e in events if "coastal" not in e and "lakeshore" not in e]
+    flood_watch = any("flood watch" in e for e in inland)
+    flood_warning = any("flood warning" in e or "flash flood" in e for e in inland)
 
     cn = {k: {kk: vv for kk, vv in v.items() if kk != "periods"}
           for k, v in ((cnrfc or {}).get("points") or {}).items()}

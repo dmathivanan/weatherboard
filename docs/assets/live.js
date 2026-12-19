@@ -163,9 +163,11 @@ function evaluateTier(d) {
   const raise = (n, why) => { level = Math.max(level, n); reasons.push(why); };
 
   const alerts = ((d.nws || {}).alerts || []).map(a => (a.event || "").toLowerCase());
-  if (alerts.some(a => a.includes("flood warning") || a.includes("flash flood")))
+  // Coastal flood products are about Bay tides, not this creek: they do not count here.
+  const inland = alerts.filter(a => !a.includes("coastal") && !a.includes("lakeshore"));
+  if (inland.some(a => a.includes("flood warning") || a.includes("flash flood")))
     raise(3, "NWS flood warning in effect");
-  else if (alerts.some(a => a.includes("flood watch")))
+  else if (inland.some(a => a.includes("flood watch")))
     raise(2, "NWS flood watch in effect");
 
   const om = d.open_meteo;
