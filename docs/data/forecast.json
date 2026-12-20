@@ -1,6 +1,6 @@
 {
- "generated_utc": "2026-12-20T04:54:23+00:00",
- "generated_local": "2026-12-19 20:54 PST",
+ "generated_utc": "2026-12-20T04:58:04+00:00",
+ "generated_local": "2026-12-19 20:58 PST",
  "site": "52 Woodland",
  "qpf": {
   "om_24h_in": 0.44,
@@ -7800,7 +7800,7 @@
   "baseflow_implied_api_in": 0.667,
   "source": "ambient",
   "gauge_days_in_window": 35,
-  "station_rain_read_utc": "2026-12-20T04:54:21+00:00",
+  "station_rain_read_utc": "2026-12-20T04:58:01+00:00",
   "station_rain_stale": false
  },
  "creek_now": {
@@ -7819,18 +7819,18 @@
   }
  },
  "station": {
-  "observed_utc": "2026-12-20T04:53:00.000Z",
+  "observed_utc": "2026-12-20T04:56:00.000Z",
   "rain_rate_inhr": 0,
   "rain_event_in": 0,
   "rain_daily_in": 0,
   "rain_weekly_in": 0.02,
   "rain_monthly_in": 0.35,
   "rain_yearly_in": 11.14,
-  "baro_inhg": 29.988,
-  "temp_f": 44.4,
+  "baro_inhg": 29.991,
+  "temp_f": 44.6,
   "humidity_pct": 93,
   "wind_mph": 0,
-  "wind_gust_mph": 1.34
+  "wind_gust_mph": 1.79
  },
  "prefill": {
   "source": "open_meteo_corrected",
