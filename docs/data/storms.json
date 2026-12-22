@@ -321,21 +321,21 @@
    "id": "2026-27-10",
    "season": "2026-27",
    "start_local": "2026-11-29T04:30",
-   "end_local": "2026-11-30T16:50",
-   "duration_h": 36.3,
-   "in_progress": true,
+   "end_local": "2026-12-01T01:00",
+   "duration_h": 44.5,
+   "in_progress": false,
    "forecast": {
-    "day_ahead_total_in": 0.86,
-    "three_day_total_in": 0.36,
+    "day_ahead_total_in": 1.27,
+    "three_day_total_in": 0.42,
     "_note": "Open-Meteo previous-run archive, summed over the storm's local days"
    },
    "predicted": {
-    "bridge_peak_ft": 3.81,
+    "bridge_peak_ft": 3.96,
     "kind": "hindcast",
     "_note": "event_peak model applied to the ACTUAL total and API"
    },
    "actual": {
-    "total_rain_in": 1.9,
+    "total_rain_in": 2.06,
     "peak_1h_in": 0.56,
     "peak_10min_in": 0.15,
     "peak_30min_in": 0.33,
@@ -350,7 +350,77 @@
     "sump_peak_runs_per_15min": 12,
     "sump_gallons": 3879.0
    },
-   "notes": "Rain within the last 6 h of the station record: totals can still grow."
+   "notes": "Pump log ends Mon Nov 30 16:43: sump columns may be short until a new PumpFuse export."
+  },
+  {
+   "id": "2026-27-11",
+   "season": "2026-27",
+   "start_local": "2026-12-03T05:00",
+   "end_local": "2026-12-03T11:40",
+   "duration_h": 6.7,
+   "in_progress": false,
+   "forecast": {
+    "day_ahead_total_in": 0.54,
+    "three_day_total_in": 0.34,
+    "_note": "Open-Meteo previous-run archive, summed over the storm's local days"
+   },
+   "predicted": {
+    "bridge_peak_ft": 2.46,
+    "kind": "hindcast",
+    "_note": "event_peak model applied to the ACTUAL total and API"
+   },
+   "actual": {
+    "total_rain_in": 0.25,
+    "peak_1h_in": 0.14,
+    "peak_10min_in": 0.09,
+    "peak_30min_in": 0.13,
+    "peak_6h_in": 0.24,
+    "api_at_start": 3.11,
+    "bridge_peak_ft": 1.65,
+    "ross_peak_ft": 4.84,
+    "ross_peak_cfs": 28.0,
+    "sump_peak_inflow_gpm": null,
+    "sump_runs": null,
+    "sump_peak_run_s": null,
+    "sump_peak_runs_per_15min": null,
+    "sump_gallons": null
+   },
+   "notes": "Pump log ends Mon Nov 30 16:43, before this storm: sump columns need a new PumpFuse export."
+  },
+  {
+   "id": "2026-27-12",
+   "season": "2026-27",
+   "start_local": "2026-12-20T09:00",
+   "end_local": "2026-12-21T07:50",
+   "duration_h": 22.8,
+   "in_progress": false,
+   "forecast": {
+    "day_ahead_total_in": 0.99,
+    "three_day_total_in": 0.38,
+    "_note": "Open-Meteo previous-run archive, summed over the storm's local days"
+   },
+   "predicted": {
+    "bridge_peak_ft": 2.06,
+    "kind": "hindcast",
+    "_note": "event_peak model applied to the ACTUAL total and API"
+   },
+   "actual": {
+    "total_rain_in": 0.73,
+    "peak_1h_in": 0.16,
+    "peak_10min_in": 0.05,
+    "peak_30min_in": 0.1,
+    "peak_6h_in": 0.37,
+    "api_at_start": 0.57,
+    "bridge_peak_ft": 1.84,
+    "ross_peak_ft": 4.91,
+    "ross_peak_cfs": 33.0,
+    "sump_peak_inflow_gpm": null,
+    "sump_runs": null,
+    "sump_peak_run_s": null,
+    "sump_peak_runs_per_15min": null,
+    "sump_gallons": null
+   },
+   "notes": "Pump log ends Mon Nov 30 16:43, before this storm: sump columns need a new PumpFuse export."
   }
  ]
 }
