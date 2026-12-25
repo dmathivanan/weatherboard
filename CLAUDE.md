@@ -90,6 +90,9 @@ www.cpc.ncep.noaa.gov/products/predictions/610day/fxus06.html.
 sends (an attached file, or rows pasted into the chat) as a file and run
 `python analysis/update_data.py pump <file>`. It matches rows by shape, so pasted text
 with spaces instead of tabs is fine, and re-merging an old export adds nothing.
+The app writes run times in the phone's time zone, not Pacific. An export made while he is
+travelling must be shifted to Pacific first (the Dec 25, 2026 export was 2 h ahead). Check:
+the pump follows the rain within 10 minutes, and the file name carries the phone's clock.
 
 The repo is public. The raw Ambient console export (`imports/AWN.csv`, laptop only) is
 kept out because it carries indoor readings; do not add indoor or device-identifying data.

@@ -350,7 +350,7 @@
     "sump_peak_runs_per_15min": 12,
     "sump_gallons": 3879.0
    },
-   "notes": "Pump log ends Mon Nov 30 16:43: sump columns may be short until a new PumpFuse export."
+   "notes": ""
   },
   {
    "id": "2026-27-11",
@@ -379,13 +379,13 @@
     "bridge_peak_ft": 1.65,
     "ross_peak_ft": 4.84,
     "ross_peak_cfs": 28.0,
-    "sump_peak_inflow_gpm": null,
-    "sump_runs": null,
+    "sump_peak_inflow_gpm": 0.0,
+    "sump_runs": 0,
     "sump_peak_run_s": null,
-    "sump_peak_runs_per_15min": null,
-    "sump_gallons": null
+    "sump_peak_runs_per_15min": 0,
+    "sump_gallons": 0.0
    },
-   "notes": "Pump log ends Mon Nov 30 16:43, before this storm: sump columns need a new PumpFuse export."
+   "notes": ""
   },
   {
    "id": "2026-27-12",
@@ -414,13 +414,48 @@
     "bridge_peak_ft": 1.84,
     "ross_peak_ft": 4.91,
     "ross_peak_cfs": 33.0,
-    "sump_peak_inflow_gpm": null,
-    "sump_runs": null,
-    "sump_peak_run_s": null,
-    "sump_peak_runs_per_15min": null,
-    "sump_gallons": null
+    "sump_peak_inflow_gpm": 6.2,
+    "sump_runs": 38,
+    "sump_peak_run_s": 17.0,
+    "sump_peak_runs_per_15min": 4,
+    "sump_gallons": 830.0
    },
-   "notes": "Pump log ends Mon Nov 30 16:43, before this storm: sump columns need a new PumpFuse export."
+   "notes": ""
+  },
+  {
+   "id": "2026-27-13",
+   "season": "2026-27",
+   "start_local": "2026-12-24T15:50",
+   "end_local": "2026-12-25T02:30",
+   "duration_h": 10.7,
+   "in_progress": false,
+   "forecast": {
+    "day_ahead_total_in": null,
+    "three_day_total_in": null,
+    "_note": "Open-Meteo previous-run archive, summed over the storm's local days"
+   },
+   "predicted": {
+    "bridge_peak_ft": 2.58,
+    "kind": "hindcast",
+    "_note": "event_peak model applied to the ACTUAL total and API"
+   },
+   "actual": {
+    "total_rain_in": 1.19,
+    "peak_1h_in": 0.33,
+    "peak_10min_in": 0.07,
+    "peak_30min_in": 0.18,
+    "peak_6h_in": 1.02,
+    "api_at_start": 0.85,
+    "bridge_peak_ft": 2.66,
+    "ross_peak_ft": 5.92,
+    "ross_peak_cfs": 143.0,
+    "sump_peak_inflow_gpm": 12.1,
+    "sump_runs": 88,
+    "sump_peak_run_s": 22.0,
+    "sump_peak_runs_per_15min": 7,
+    "sump_gallons": 2045.0
+   },
+   "notes": "Pump log ends Fri Dec 25 07:15: sump columns may be short until a new PumpFuse export."
   }
  ]
 }
