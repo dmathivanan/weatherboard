@@ -55,6 +55,8 @@ For anything `storm.py` does not print, read the same files with pandas (below).
 | `imports/station.csv` | 5-min station rain since Sept 2025: `Date` (UTC) and the Rain Rate / Event / Daily / Yearly counters | `update_data.py station` (Ambient API, needs the keys) |
 | `imports/PumpFuse.csv` | one row per primary-pump run: local time, watts, seconds | `update_data.py pump FILE` |
 | `imports/bridge_street.csv` | San Anselmo Creek at Bridge Street, stage ft (UTC) | `update_data.py bridge` (marin.onerain.com) |
+| `imports/county_rain_san_anselmo.csv`, `bridge_street_history.csv` | Marin County gauge at San Anselmo fire station 19: 5-min rain (wet steps only) since Oct 2018, and Bridge Street stage before Nov 2025 | `crest_refit.py fetch` (marin.onerain.com) |
+| `analysis/cache/crest_storms.csv` | one row per storm since 2018 (rain, heaviest 6 h, wetness, season rain, crest), for the crest model | `crest_refit.py table` |
 | `analysis/cache/usgs_YYYYMM.json` | Ross stage and flow, 15 min, one file per month | `update_data.py usgs` |
 | `analysis/cache/fcst_daily.csv`, `openmeteo_prevruns.json` | last winter's archived forecasts, for the forecast-skill work | fixed |
 | `analysis/cache/fcst_daily_2026_27.csv` | this season's archived Open-Meteo forecasts per day (one file per season) | `update_data.py forecast` |
