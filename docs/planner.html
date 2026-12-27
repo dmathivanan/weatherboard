@@ -352,9 +352,18 @@ table.mdl td small{color:var(--mute);font-size:.74rem}
     return {
       total: +$("totaln").value || 0, peak1h: +$("peakn").value || 0, api: +$("apin").value || 0,
       season: (F.prefill && F.prefill.season_rain_in) || 0,
+      shape: shapeFor(+$("totaln").value || 0),
       onset: parseLocal($("onset").value), peakAt: parseLocal($("peakat").value), end: parseLocal($("end").value),
       ar_category: $("ar").value ? +$("ar").value : null, flood_watch: $("fw").value === "1",
     };
+  }
+  // The crest model's burst inputs come from the hourly forecast behind the plan.
+  // A total moved by hand keeps that storm's shape (same share in its heaviest 6 h).
+  function shapeFor(total) {
+    const base = planShape(F, M, cur || {});
+    const k = base.peak_6h_in != null && cur.total_48h_in > 0 ? total / cur.total_48h_in : null;
+    return k == null ? { season_in: base.season_in }
+      : { peak_6h_in: base.peak_6h_in * k, lead_rain_in: base.lead_rain_in * k, season_in: base.season_in };
   }
   let last = null;
   function run() {
@@ -379,8 +388,8 @@ table.mdl td small{color:var(--mute);font-size:.74rem}
     // creek
     const b = out.bridge;
     $("bpt").innerHTML = fmt(b.pt, 1) + "<small>ft</small>";
-    $("bband").textContent = `95% band ${fmt(b.lo, 1)} – ${fmt(b.hi, 1)} ft`;
-    $("bridgefit").textContent = `R² ${M.event_peak.r2} · n=${M.event_peak.n} storms`;
+    $("bband").textContent = `likely range ${fmt(b.lo, 1)} – ${fmt(b.hi, 1)} ft (9 storms in 10) · ${fmt(b.r6h, 1)}" in the heaviest 6 h, ground ${Math.round(b.saturation * 100)}% saturated`;
+    $("bridgefit").textContent = `R² ${M.crest.r2} · n=${M.crest.n} storms since 2018`;
     $("rosseq").innerHTML = `${fmt(out.ross.ross, 1)}<span class="u">ft</span>` + (out.ross.inRange ? "" : ' <span class="u bad">beyond fitted range</span>');
     const dist = (line, need) => {
       const d = line - b.pt;
@@ -392,7 +401,7 @@ table.mdl td small{color:var(--mute);font-size:.74rem}
     $("cross").innerHTML = `${fmt(out.cross.pt, 1)}<span class="u">ft, from ~${fmt(out.cross.r6h, 1)}" in the heaviest 6 h</span>`;
     $("crest").textContent = out.crestMs ? whenStr(out.crestMs) + " (heaviest rain + " + out.lagH + " h)" : "–";
     const warns = [];
-    if (b.extrapolated) warns.push(`Beyond last winter's data (max crest ${M.observed_maxima.bridge_peak_ft} ft from ${M.observed_maxima.total_rain_in}"): the fit is linear and untested up there.`);
+    if (b.extrapolated) warns.push(`Beyond the record since 2018 (highest crest ${M.crest.fitted_max.crest_ft} ft, largest storm ${M.crest.fitted_max.total_rain_in}", heaviest 6 h ${M.crest.fitted_max.peak_6h_in}"): untested up there.`);
     if (b.pt >= 6.5) warns.push("Past the notify line the Ross mapping is still inside its fitted range; the 13 ft line is a 1.6× extrapolation.");
     $("bwarn").innerHTML = warns.join("<br>");
 

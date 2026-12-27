@@ -16,6 +16,34 @@
   "band_95": 1.504,
   "_note": "Bridge Street crest from the storm total and the wetness index at onset. Fitted on a winter whose highest crest was 7.38 ft; above that it is extrapolation."
  },
+ "crest": {
+  "beta": [
+   1.0953,
+   0.4377,
+   0.1792,
+   1.5952
+  ],
+  "cols": [
+   "total_rain_in",
+   "api_at_start",
+   "peak_6h_in x saturation"
+  ],
+  "sat_cap_in": 10.0,
+  "band_frac": 0.35,
+  "band_min_ft": 1.2,
+  "n": 193,
+  "seasons": "2018-2027",
+  "r2": 0.8015,
+  "residual_sd": 0.917,
+  "left_out_season_rmse_ft": 0.94,
+  "left_out_season_rmse_big_ft": 1.69,
+  "fitted_max": {
+   "crest_ft": 13.8,
+   "total_rain_in": 10.81,
+   "peak_6h_in": 3.52
+  },
+  "_note": "Bridge Street crest = b0 + b1 x storm total + b2 x wetness index at onset + b3 x heaviest 6 h x saturation, where saturation = min((rain since Oct 1 + this storm's rain before its heaviest 6 h) / sat_cap_in, 1). Fitted by analysis/crest_refit.py on the county gauge at San Anselmo since 2018 and the house station since Nov 2025. The band is band_frac x the crest, at least band_min_ft; it held about 90% of storms when each winter was left out of the fit."
+ },
  "r6h_from_storm": {
   "beta": [
    -0.056,
@@ -426,6 +454,6 @@
   "moderate": 16.3,
   "major": 17.8
  },
- "generated": "2026-12-01T00:57:07Z",
+ "generated": "2026-12-27T02:19:11Z",
  "_source": "analysis/export_models.py"
 }

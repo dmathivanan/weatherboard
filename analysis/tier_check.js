@@ -21,8 +21,8 @@ const ctx = { document: { addEventListener() {}, querySelector() { return null; 
               window: {}, localStorage: { getItem() { return null; }, setItem() {} }, Intl, Date, Math, JSON, console, fetch() {} };
 vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(path.join(ROOT, "docs/assets/planner.js"), "utf8")
-  + ";this.api={evaluatePlan,planWindow,planDays,TIER_ORDER};", ctx);
-const { evaluatePlan, planWindow, planDays, TIER_ORDER } = ctx.api;
+  + ";this.api={evaluatePlan,planWindow,planDays,planShape,TIER_ORDER};", ctx);
+const { evaluatePlan, planWindow, planDays, planShape, TIER_ORDER } = ctx.api;
 const fi = process.argv.indexOf("--forecast");      // another forecast file, e.g. an old one from git, for testing
 const F = fi > 0 ? JSON.parse(fs.readFileSync(process.argv[fi + 1], "utf8")) : read("docs/data/forecast.json");
 const M = read("docs/data/models.json"), p = F.prefill || {};
@@ -40,10 +40,11 @@ function otherModelsPeak(onset, end) {     // heaviest single hour any one model
 }
 function plan(label, w) {
   const o = evaluatePlan(M, { total: w.total_48h_in || 0, peak1h: w.peak_1h_inhr || 0, api: w.api_in || 0, season: p.season_rain_in || 0,
+                              shape: planShape(F, M, w),
                               onset: null, peakAt: null, end: null, ar_category: p.ar_category, flood_watch: p.flood_watch });
   const others = otherModelsPeak(w.onset, w.end);
   return { window: label, onset: w.onset || null, end: w.end || null, total_in: w.total_48h_in || 0, peak_1h_inhr: w.peak_1h_inhr || 0,
-           wetness_in: w.api_in, crest_ft: +o.bridge.pt.toFixed(2), crest_band_ft: [+o.bridge.lo.toFixed(1), +o.bridge.hi.toFixed(1)],
+           wetness_in: w.api_in, peak_6h_in: +o.bridge.r6h.toFixed(2), crest_ft: +o.bridge.pt.toFixed(2), crest_band_ft: [+o.bridge.lo.toFixed(1), +o.bridge.hi.toFixed(1)],
            sump_typical_s: Math.round((o.sump.typical || o.sump.mean).run_s), sump_worst_s: o.sump.worst ? Math.round(o.sump.worst.run_s) : null,
            tier: o.tier.tier, level: o.tier.level, reasons: o.tier.reasons,
            other_models_peak_1h: others, spike: others != null && (w.peak_1h_inhr || 0) > 2 * Math.max(others, 0.1) };

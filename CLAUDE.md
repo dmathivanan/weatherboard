@@ -110,6 +110,11 @@ hard-coded: `build_timeline.py` (`WINDOW_START`/`WINDOW_END`, the USGS months),
     python analysis/stress_model.py      # -> stress_run_fit.json, runs_points.json, ...
     python analysis/export_models.py     # -> docs/data/models.json  (what the planner runs)
 
+The Bridge Street crest model is the exception: `models.json → crest` is fitted on every storm
+since 2018 (county gauge, then the house station) by `crest_refit.py` (`fetch`, `table`, `fit`);
+`export_models.py` writes it from `analysis/cache/crest_storms.csv`. Re-run `fetch` and `table`
+first to add new storms. `event_peak` (last winter's two-input fit) is kept for the report page.
+
 Run as-is it reproduces the committed files, except the sump run-length table
 (`stress_run_fit.json → rate_bins`), which covers the whole pump record and so picks up
 every newly merged run. That refresh is safe to commit.
@@ -117,7 +122,7 @@ every newly merged run. That refresh is safe to commit.
 Anything that changes a fitted coefficient is a change to the live planner. Before pushing
 one: show the old and new coefficients, and the `storm.py list` hindcast errors for this
 season's storms under each, and get a yes. `storm.py`'s `planner_crest_model` line is the
-running out-of-sample check: this season's storms were not in the fit.
+running check; storms after the last `crest_refit.py table` run are out of sample.
 
 ## What to leave alone
 - `docs/data/forecast.json` and `docs/data/rain_daily.json` belong to the bot. Do not

@@ -95,22 +95,50 @@ function lin(fit, ...x) {
   return y;
 }
 
-/* Bridge Street crest from the storm total and the wetness index.
-   Returns point, 95% band, and the rain still needed to reach each town line. */
-function predictBridge(M, total, api) {
-  const f = M.event_peak;
-  const pt = lin(f, total, api);
-  const needed = line => (line - f.beta[0] - f.beta[2] * api) / f.beta[1];
+/* Bridge Street crest (models.json -> crest, nine winters of county and station
+   data): storm total, wetness index at onset, and the heaviest 6 hours scaled by
+   how saturated the ground is when they begin. Saturation is the rain since Oct 1
+   plus this storm's rain before its heaviest 6 hours, over sat_cap_in, capped at 1.
+   `shape` carries what the hourly forecast knows ({peak_6h_in, lead_rain_in,
+   season_in}, from stormShape); what it lacks is estimated from the total and the
+   peak hour. Returns point, band, and the rain needed to reach each town line. */
+function crestShape(M, total, peak1h, shape) {
+  const x = shape || {};
+  const est = peak1h != null ? lin(M.r6h_from_storm, total, peak1h) : 0.56 * total;   // 0.56: median share, storms of 1.5 in or more
+  const r6 = x.peak_6h_in != null ? x.peak_6h_in : Math.max(0, Math.min(total, est));
+  const lead = x.lead_rain_in != null ? x.lead_rain_in : Math.max(0, total - r6) / 2;  // about half the rest falls first
+  return { r6, lead, season: x.season_in || 0 };
+}
+function crestAt(M, total, api, c) {
+  const f = M.crest, b = f.beta;
+  return b[0] + b[1] * total + b[2] * api + b[3] * c.r6 * Math.min((c.season + c.lead) / f.sat_cap_in, 1);
+}
+function predictBridge(M, total, api, peak1h, shape) {
+  const f = M.crest, c = crestShape(M, total, peak1h, shape);
+  const pt = crestAt(M, total, api, c);
+  const half = Math.max(f.band_min_ft, f.band_frac * pt);
+  // rain for a line: this storm scaled up with its shape kept (same share in the heaviest 6 h)
+  const k = total > 0 ? { r6: c.r6 / total, lead: c.lead / total } : { r6: 0.56, lead: 0.22 };
+  const at = t => crestAt(M, t, api, { r6: k.r6 * t, lead: k.lead * t, season: c.season });
+  const needed = line => {
+    if (pt >= line) return total;
+    let lo = total, hi = Math.max(1, total * 2);
+    while (at(hi) < line && hi < 80) hi *= 2;
+    for (let i = 0; i < 40; i++) { const mid = (lo + hi) / 2; if (at(mid) < line) lo = mid; else hi = mid; }
+    return hi;
+  };
+  const m = f.fitted_max;
   return {
-    pt, lo: Math.max(0, pt - f.band_95), hi: pt + f.band_95,
+    pt, lo: Math.max(0, pt - half), hi: pt + half, band: half,
+    r6h: c.r6, saturation: Math.min((c.season + c.lead) / f.sat_cap_in, 1),
     rain_to_notify: needed(6.5), rain_to_flood: needed(13.0),
-    extrapolated: pt > M.observed_maxima.bridge_peak_ft || total > M.observed_maxima.total_rain_in,
+    extrapolated: pt > m.crest_ft || total > m.total_rain_in || c.r6 > m.peak_6h_in,
   };
 }
 /* Layer 3A cross-check: rising-limb stage from the heaviest 6 h, which is
    itself estimated from the total and the peak hourly rate. */
-function crossCheck(M, total, peak1h, api) {
-  const r6 = Math.max(0, Math.min(total, lin(M.r6h_from_storm, total, peak1h)));
+function crossCheck(M, total, peak1h, api, r6h) {
+  const r6 = r6h != null ? r6h : Math.max(0, Math.min(total, lin(M.r6h_from_storm, total, peak1h)));
   const cp = M.creek_predictor;
   return { r6h: r6, pt: cp.intercept + cp.coef_r6h_in * r6 + cp.coef_api * api, band: cp.band_95_ft };
 }
@@ -194,8 +222,8 @@ function checklist(M, tierLevel, onsetMs, crestMs) {
 
 /* One call that does everything the planner needs for a set of inputs. */
 function evaluatePlan(M, inp) {
-  const bridge = predictBridge(M, inp.total, inp.api);
-  const cross = crossCheck(M, inp.total, inp.peak1h, inp.api);
+  const bridge = predictBridge(M, inp.total, inp.api, inp.peak1h, inp.shape || { season_in: inp.season || 0 });
+  const cross = crossCheck(M, inp.total, inp.peak1h, inp.api, bridge.r6h);
   const ross = rossEquivalent(M, bridge.pt);
   const sump = sumpAt(M, inp.peak1h, inp.api, inp.season);
   const out = { bridge, cross, ross, sump };
@@ -225,6 +253,33 @@ function biasFactor(F, M, lead) {
 }
 function correctedRain(F, M, h) {
   return h.om_in != null ? h.om_in * biasFactor(F, M, h.lead_h) : h.omc_in;   // null when Open-Meteo is down
+}
+/* What the crest model needs beyond the total, from hourly rain inside a storm
+   window: its heaviest 6 hours and the storm rain that falls before them. */
+function burstOf(vals) {
+  const sum = a => a.reduce((x, y) => x + y, 0);
+  let best = -1, at = 0;
+  for (let k = 0; k < Math.max(1, vals.length - 5); k++) {
+    const six = sum(vals.slice(k, k + 6));
+    if (six > best + 1e-9) { best = six; at = k; }
+  }
+  return { peak_6h_in: Math.max(0, best), lead_rain_in: sum(vals.slice(0, at)) };
+}
+/* The same for a plan. planWindow results carry it already; the job's prefill
+   does not, so it is read from the hourly table over the prefill's own window
+   (from its onset, inside the prefill horizon). season_in is the season's rain
+   by the onset: today's plus what is forecast before it. */
+function planShape(F, M, w) {
+  if (w && w.peak_6h_in != null) return w;
+  const hourly = (F && F.hourly) || [];
+  const season0 = (F && F.wetness && F.wetness.season_rain_in) ?? (F && F.prefill && F.prefill.season_rain_in) ?? 0;
+  const i = w && w.onset ? hourly.findIndex(h => h.t >= w.onset.slice(0, 16)) : -1;
+  if (i < 0) return { season_in: season0 };
+  const nws = w.source === "nws_grid";
+  const rain = h => nws ? (h.nws_in || 0) : (correctedRain(F, M, h) ?? h.nws_in ?? 0);
+  const stop = Math.min(i + ((M.planner || {}).storm_window_h || 48), F.prefill_horizon_h || 72);
+  return { ...burstOf(hourly.slice(i, Math.max(stop, i + 1)).map(rain)),
+           season_in: season0 + hourly.slice(0, i).reduce((a, h) => a + rain(h), 0) };
 }
 const PLAN_AHEAD_DAYS = 5;   // a 7-day forecast holds a full 48 h storm only for starts up to T+5
 function planDays(F, M) {
@@ -296,6 +351,9 @@ function planWindow(F, M, fromDate) {
     peak_1h_inhr: r2(useOM ? vals[pk] : nwsPk),
     onset: rows[onset].t, peak_at: rows[pk].t, end: rows[end].t,
     api_in: r2(apiAt(rows[onset].lead_h)),
+    ...burstOf(seg.map(rain)),
+    season_in: ((F.wetness && F.wetness.season_rain_in) ?? pre.season_rain_in ?? 0)
+      + hourly.filter(h => h.lead_h < rows[onset].lead_h).reduce((a, h) => a + rain(h), 0),
     pop_mean_pct: probs.length ? Math.round(probs.reduce((a, b) => a + b, 0) / probs.length) : null,
     hours_in_window: seg.length,
     beyond_h: seg.filter(h => h.lead_h > 72).length,      // hours on the extrapolated factor
@@ -309,6 +367,7 @@ function tierFromForecast(M, F) {
   const p = (F && F.prefill) || {};
   if (!M || !F || F._missing) return "quiet";
   return evaluatePlan(M, { total: p.total_48h_in || 0, peak1h: p.peak_1h_inhr || 0, api: p.api_in || 0,
+    shape: planShape(F, M, p),
     onset: null, peakAt: null, end: null, ar_category: p.ar_category, flood_watch: p.flood_watch }).tier.tier;
 }
 

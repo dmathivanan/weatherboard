@@ -71,7 +71,7 @@ dl.defs dd{margin:0;color:var(--mute)}
     <p class="note">Forecast columns are Open-Meteo's own archive of what it said one and three days ahead (raw, before bias correction), summed over the storm's days. Predicted applies the crest model to the rain that <em>actually</em> fell, so its error measures the model, not the forecast. Rows in red crossed the 6.5 ft notify line.</p>
     <div class="legend">
       <span><span class="err">+0.4</span> crest error, predicted − actual, ft</span>
-      <span><span class="err bad">+2.1</span> outside the model's ±<span id="bandv"></span> ft band</span>
+      <span><span class="err bad">+2.1</span> outside the model's band, ±<span id="bandv"></span> of the predicted crest</span>
     </div>
   </section>
 
@@ -88,8 +88,8 @@ dl.defs dd{margin:0;color:var(--mute)}
       <dt>Wetness</dt><dd>Antecedent precipitation index at the moment the storm began (0.9/day decay), in inches.</dd>
       <dt>Inflow</dt><dd>Water arriving at the sump pit, derived from the pump: seconds the primary pump ran in the busiest 15 minutes × 84 GPM rated capacity, averaged over that window. 84 is the ceiling; last winter's max was 42.65.</dd>
       <dt>Runs</dt><dd>Primary-pump starts during the storm and the 12 h after it.</dd>
-      <dt>Predicted</dt><dd>The crest model applied to the storm's actual rain total and starting wetness, in both tables. This season's storms were not used to fit it.</dd>
-      <dt>Error</dt><dd>Predicted crest minus actual crest. Red when outside the model's 95 % band.</dd>
+      <dt>Predicted</dt><dd>The crest model applied to the storm's actual rain (total and heaviest 6 hours), starting wetness and the season's rain so far, in both tables. The model is fitted on every storm since 2018, these included.</dd>
+      <dt>Error</dt><dd>Predicted crest minus actual crest. Red when outside the model's band, which widens with the crest and holds about nine storms in ten.</dd>
     </dl>
   </section>
 </main>
@@ -105,16 +105,18 @@ dl.defs dd{margin:0;color:var(--mute)}
     loadJSON("data/forecast.json").catch(e => ({ _missing: String(e) })),
   ]);
   setTierChip(tierFromForecast(M, F));
-  const band = M.event_peak.band_95 || 1.5;
-  $("bandv").textContent = band.toFixed(1);
+  // the band widens with the crest: a share of the predicted crest, with a floor
+  const C = M.crest;
+  const bandOf = p => p == null ? Infinity : Math.max(C.band_min_ft, C.band_frac * p);
+  $("bandv").textContent = `${Math.round(C.band_frac * 100)}% (at least ${C.band_min_ft} ft)`;
 
   /* ---- cell renderers ---- */
   const months = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
   const numCell = (d, cls = "") => v => v == null ? `<td class="miss ${cls}">–</td>` : `<td class="n ${cls}">${fmt(v, d)}</td>`;
   const intCell = cls => numCell(0, cls);
-  const errCell = (v, cls = "") => {
+  const errCell = (v, cls = "", pred = null) => {
     if (v == null) return `<td class="miss ${cls}">–</td>`;
-    const bad = Math.abs(v) > band;
+    const bad = Math.abs(v) > bandOf(pred);
     return `<td class="n ${cls}"><span class="err${bad ? " bad" : ""}">${v >= 0 ? "+" : ""}${v.toFixed(1)}</span></td>`;
   };
   const parseD = x => { const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(x || ""); return m ? { y: +m[1], mo: +m[2], d: +m[3], h: +m[4], mi: m[5] } : null; };
@@ -237,10 +239,10 @@ dl.defs dd{margin:0;color:var(--mute)}
     });
     const maxRain = Math.max(0.1, ...rows.map(r => r.a_rain || 0));
     const errs = rows.map(r => r.err).filter(e => e != null);
-    const within = errs.filter(e => Math.abs(e) <= band).length;
+    const within = rows.filter(r => r.err != null && Math.abs(r.err) <= bandOf(r.p_bridge)).length;
     sumEl.innerHTML = !rows.length ? "" : `<span>Rain <b>${rows.reduce((a, r) => a + (r.a_rain || 0), 0).toFixed(1)} in</b></span>`
       + `<span>Crests over 6.5 ft <b>${rows.filter(r => r.a_bridge >= 6.5).length}</b></span>`
-      + `<span>Model within ±${band.toFixed(1)} ft <b>${within} of ${errs.length}</b></span>`
+      + `<span>Model within its band <b>${within} of ${errs.length}</b></span>`
       + `<span>Mean error <b>${(errs.reduce((a, e) => a + e, 0) / (errs.length || 1)).toFixed(2)} ft</b></span>`;
     const cols = [
       { key: "num", label: "#", group: "", sub: "", first: true, cell: (v, r, cls) => `<td class="${cls}">${v}</td>` },
@@ -256,7 +258,7 @@ dl.defs dd{margin:0;color:var(--mute)}
       { key: "a_ross", label: "Ross", unit: "ft", group: "Actual", sub: "Creek", cls: "n", cell: (v, r, c) => numCell(2, c)(v) },
       { key: "a_inflow", label: "Inflow", unit: "GPM", group: "Actual", sub: "Sump", cls: "n", cell: (v, r, c) => intCell(c)(v) },
       { key: "a_runs", label: "Runs", group: "Actual", sub: "Sump", cls: "n", cell: (v, r, c) => intCell(c)(v) },
-      { key: "err", label: "Error", unit: "ft", group: "", sub: "", cls: "n", cell: (v, r, c) => errCell(v, c) },
+      { key: "err", label: "Error", unit: "ft", group: "", sub: "", cls: "n", cell: (v, r, c) => errCell(v, c, r.p_bridge) },
     ];
     buildTable(tableEl, cols, rows, { sortKey: opts.sortKey || "a_bridge", desc: true, empty: opts.empty,
       rowClass: r => r.a_bridge >= 6.5 ? "big" : "" });

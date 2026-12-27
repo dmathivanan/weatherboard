@@ -15,9 +15,10 @@
     "_note": "Open-Meteo previous-run archive, summed over the storm's local days"
    },
    "predicted": {
-    "bridge_peak_ft": 1.31,
+    "bridge_peak_ft": 1.15,
+    "band_ft": 1.2,
     "kind": "hindcast",
-    "_note": "event_peak model applied to the ACTUAL total and API"
+    "_note": "crest model applied to the ACTUAL rain and wetness"
    },
    "actual": {
     "total_rain_in": 0.11,
@@ -50,9 +51,10 @@
     "_note": "Open-Meteo previous-run archive, summed over the storm's local days"
    },
    "predicted": {
-    "bridge_peak_ft": 1.96,
+    "bridge_peak_ft": 1.49,
+    "band_ft": 1.2,
     "kind": "hindcast",
-    "_note": "event_peak model applied to the ACTUAL total and API"
+    "_note": "crest model applied to the ACTUAL rain and wetness"
    },
    "actual": {
     "total_rain_in": 0.8,
@@ -85,9 +87,10 @@
     "_note": "Open-Meteo previous-run archive, summed over the storm's local days"
    },
    "predicted": {
-    "bridge_peak_ft": 2.84,
+    "bridge_peak_ft": 2.13,
+    "band_ft": 1.2,
     "kind": "hindcast",
-    "_note": "event_peak model applied to the ACTUAL total and API"
+    "_note": "crest model applied to the ACTUAL rain and wetness"
    },
    "actual": {
     "total_rain_in": 1.65,
@@ -120,9 +123,10 @@
     "_note": "Open-Meteo previous-run archive, summed over the storm's local days"
    },
    "predicted": {
-    "bridge_peak_ft": 2.34,
+    "bridge_peak_ft": 1.9,
+    "band_ft": 1.2,
     "kind": "hindcast",
-    "_note": "event_peak model applied to the ACTUAL total and API"
+    "_note": "crest model applied to the ACTUAL rain and wetness"
    },
    "actual": {
     "total_rain_in": 0.66,
@@ -155,9 +159,10 @@
     "_note": "Open-Meteo previous-run archive, summed over the storm's local days"
    },
    "predicted": {
-    "bridge_peak_ft": 4.9,
+    "bridge_peak_ft": 4.36,
+    "band_ft": 1.53,
     "kind": "hindcast",
-    "_note": "event_peak model applied to the ACTUAL total and API"
+    "_note": "crest model applied to the ACTUAL rain and wetness"
    },
    "actual": {
     "total_rain_in": 3.36,
@@ -190,9 +195,10 @@
     "_note": "Open-Meteo previous-run archive, summed over the storm's local days"
    },
    "predicted": {
-    "bridge_peak_ft": 3.45,
+    "bridge_peak_ft": 2.8,
+    "band_ft": 1.2,
     "kind": "hindcast",
-    "_note": "event_peak model applied to the ACTUAL total and API"
+    "_note": "crest model applied to the ACTUAL rain and wetness"
    },
    "actual": {
     "total_rain_in": 0.69,
@@ -225,9 +231,10 @@
     "_note": "Open-Meteo previous-run archive, summed over the storm's local days"
    },
    "predicted": {
-    "bridge_peak_ft": 2.95,
+    "bridge_peak_ft": 2.21,
+    "band_ft": 1.2,
     "kind": "hindcast",
-    "_note": "event_peak model applied to the ACTUAL total and API"
+    "_note": "crest model applied to the ACTUAL rain and wetness"
    },
    "actual": {
     "total_rain_in": 0.15,
@@ -260,9 +267,10 @@
     "_note": "Open-Meteo previous-run archive, summed over the storm's local days"
    },
    "predicted": {
-    "bridge_peak_ft": 2.79,
+    "bridge_peak_ft": 2.18,
+    "band_ft": 1.2,
     "kind": "hindcast",
-    "_note": "event_peak model applied to the ACTUAL total and API"
+    "_note": "crest model applied to the ACTUAL rain and wetness"
    },
    "actual": {
     "total_rain_in": 0.21,
@@ -296,8 +304,9 @@
    },
    "predicted": {
     "bridge_peak_ft": 3.03,
+    "band_ft": 1.2,
     "kind": "hindcast",
-    "_note": "event_peak model applied to the ACTUAL total and API"
+    "_note": "crest model applied to the ACTUAL rain and wetness"
    },
    "actual": {
     "total_rain_in": 0.83,
@@ -330,9 +339,10 @@
     "_note": "Open-Meteo previous-run archive, summed over the storm's local days"
    },
    "predicted": {
-    "bridge_peak_ft": 3.96,
+    "bridge_peak_ft": 4.48,
+    "band_ft": 1.57,
     "kind": "hindcast",
-    "_note": "event_peak model applied to the ACTUAL total and API"
+    "_note": "crest model applied to the ACTUAL rain and wetness"
    },
    "actual": {
     "total_rain_in": 2.06,
@@ -365,9 +375,10 @@
     "_note": "Open-Meteo previous-run archive, summed over the storm's local days"
    },
    "predicted": {
-    "bridge_peak_ft": 2.46,
+    "bridge_peak_ft": 2.14,
+    "band_ft": 1.2,
     "kind": "hindcast",
-    "_note": "event_peak model applied to the ACTUAL total and API"
+    "_note": "crest model applied to the ACTUAL rain and wetness"
    },
    "actual": {
     "total_rain_in": 0.25,
@@ -400,9 +411,10 @@
     "_note": "Open-Meteo previous-run archive, summed over the storm's local days"
    },
    "predicted": {
-    "bridge_peak_ft": 2.06,
+    "bridge_peak_ft": 2.11,
+    "band_ft": 1.2,
     "kind": "hindcast",
-    "_note": "event_peak model applied to the ACTUAL total and API"
+    "_note": "crest model applied to the ACTUAL rain and wetness"
    },
    "actual": {
     "total_rain_in": 0.73,
@@ -435,9 +447,10 @@
     "_note": "Open-Meteo previous-run archive, summed over the storm's local days"
    },
    "predicted": {
-    "bridge_peak_ft": 2.58,
+    "bridge_peak_ft": 3.4,
+    "band_ft": 1.2,
     "kind": "hindcast",
-    "_note": "event_peak model applied to the ACTUAL total and API"
+    "_note": "crest model applied to the ACTUAL rain and wetness"
    },
    "actual": {
     "total_rain_in": 1.19,
@@ -470,9 +483,10 @@
     "_note": "Open-Meteo previous-run archive, summed over the storm's local days"
    },
    "predicted": {
-    "bridge_peak_ft": 4.59,
+    "bridge_peak_ft": 5.67,
+    "band_ft": 1.98,
     "kind": "hindcast",
-    "_note": "event_peak model applied to the ACTUAL total and API"
+    "_note": "crest model applied to the ACTUAL rain and wetness"
    },
    "actual": {
     "total_rain_in": 3.01,

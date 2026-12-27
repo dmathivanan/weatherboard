@@ -49,6 +49,7 @@ ul.small li{margin:4px 0}
     if (F._missing) { $("now").textContent = "No forecast.json yet — run forecast.py or the forecast workflow."; return; }
     const p = F.prefill || {}, w = F.wetness || {};
     const out = evaluatePlan(M, { total: p.total_48h_in || 0, peak1h: p.peak_1h_inhr || 0, api: p.api_in || 0,
+      shape: planShape(F, M, p),
       onset: p.onset ? parseLocal(p.onset) : null, peakAt: p.peak_at ? parseLocal(p.peak_at) : null, end: null,
       ar_category: p.ar_category, flood_watch: p.flood_watch });
     setTierChip(out.tier.tier);

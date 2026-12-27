@@ -12,9 +12,11 @@
     "_note": "Open-Meteo previous-run archive, summed over the storm's local days"
    },
    "predicted": {
-    "bridge_peak_ft": 3.01,
+    "bridge_peak_ft": 2.04,
+    "band_ft": 1.2,
+    "event_peak_ft": 3.01,
     "kind": "hindcast",
-    "_note": "event_peak model applied to the ACTUAL total and API"
+    "_note": "crest model applied to the ACTUAL rain and wetness; event_peak_ft is last winter's two-input fit, kept for the report page"
    },
    "actual": {
     "total_rain_in": 1.91,
@@ -46,9 +48,11 @@
     "_note": "Open-Meteo previous-run archive, summed over the storm's local days"
    },
    "predicted": {
-    "bridge_peak_ft": 3.8,
+    "bridge_peak_ft": 3.12,
+    "band_ft": 1.2,
+    "event_peak_ft": 3.8,
     "kind": "hindcast",
-    "_note": "event_peak model applied to the ACTUAL total and API"
+    "_note": "crest model applied to the ACTUAL rain and wetness; event_peak_ft is last winter's two-input fit, kept for the report page"
    },
    "actual": {
     "total_rain_in": 2.46,
@@ -80,9 +84,11 @@
     "_note": "Open-Meteo previous-run archive, summed over the storm's local days"
    },
    "predicted": {
-    "bridge_peak_ft": 3.04,
+    "bridge_peak_ft": 2.73,
+    "band_ft": 1.2,
+    "event_peak_ft": 3.04,
     "kind": "hindcast",
-    "_note": "event_peak model applied to the ACTUAL total and API"
+    "_note": "crest model applied to the ACTUAL rain and wetness; event_peak_ft is last winter's two-input fit, kept for the report page"
    },
    "actual": {
     "total_rain_in": 1.12,
@@ -114,9 +120,11 @@
     "_note": "Open-Meteo previous-run archive, summed over the storm's local days"
    },
    "predicted": {
-    "bridge_peak_ft": 2.36,
+    "bridge_peak_ft": 2.01,
+    "band_ft": 1.2,
+    "event_peak_ft": 2.36,
     "kind": "hindcast",
-    "_note": "event_peak model applied to the ACTUAL total and API"
+    "_note": "crest model applied to the ACTUAL rain and wetness; event_peak_ft is last winter's two-input fit, kept for the report page"
    },
    "actual": {
     "total_rain_in": 0.34,
@@ -148,9 +156,11 @@
     "_note": "Open-Meteo previous-run archive, summed over the storm's local days"
    },
    "predicted": {
-    "bridge_peak_ft": 1.37,
+    "bridge_peak_ft": 1.31,
+    "band_ft": 1.2,
+    "event_peak_ft": 1.37,
     "kind": "hindcast",
-    "_note": "event_peak model applied to the ACTUAL total and API"
+    "_note": "crest model applied to the ACTUAL rain and wetness; event_peak_ft is last winter's two-input fit, kept for the report page"
    },
    "actual": {
     "total_rain_in": 0.12,
@@ -182,9 +192,11 @@
     "_note": "Open-Meteo previous-run archive, summed over the storm's local days"
    },
    "predicted": {
-    "bridge_peak_ft": 4.36,
+    "bridge_peak_ft": 4.41,
+    "band_ft": 1.54,
+    "event_peak_ft": 4.36,
     "kind": "hindcast",
-    "_note": "event_peak model applied to the ACTUAL total and API"
+    "_note": "crest model applied to the ACTUAL rain and wetness; event_peak_ft is last winter's two-input fit, kept for the report page"
    },
    "actual": {
     "total_rain_in": 3.3,
@@ -216,9 +228,11 @@
     "_note": "Open-Meteo previous-run archive, summed over the storm's local days"
    },
    "predicted": {
-    "bridge_peak_ft": 3.33,
+    "bridge_peak_ft": 3.11,
+    "band_ft": 1.2,
+    "event_peak_ft": 3.33,
     "kind": "hindcast",
-    "_note": "event_peak model applied to the ACTUAL total and API"
+    "_note": "crest model applied to the ACTUAL rain and wetness; event_peak_ft is last winter's two-input fit, kept for the report page"
    },
    "actual": {
     "total_rain_in": 1.21,
@@ -250,9 +264,11 @@
     "_note": "Open-Meteo previous-run archive, summed over the storm's local days"
    },
    "predicted": {
-    "bridge_peak_ft": 3.51,
+    "bridge_peak_ft": 3.37,
+    "band_ft": 1.2,
+    "event_peak_ft": 3.51,
     "kind": "hindcast",
-    "_note": "event_peak model applied to the ACTUAL total and API"
+    "_note": "crest model applied to the ACTUAL rain and wetness; event_peak_ft is last winter's two-input fit, kept for the report page"
    },
    "actual": {
     "total_rain_in": 1.15,
@@ -284,9 +300,11 @@
     "_note": "Open-Meteo previous-run archive, summed over the storm's local days"
    },
    "predicted": {
-    "bridge_peak_ft": 3.32,
+    "bridge_peak_ft": 2.93,
+    "band_ft": 1.2,
+    "event_peak_ft": 3.32,
     "kind": "hindcast",
-    "_note": "event_peak model applied to the ACTUAL total and API"
+    "_note": "crest model applied to the ACTUAL rain and wetness; event_peak_ft is last winter's two-input fit, kept for the report page"
    },
    "actual": {
     "total_rain_in": 0.66,
@@ -318,9 +336,11 @@
     "_note": "Open-Meteo previous-run archive, summed over the storm's local days"
    },
    "predicted": {
-    "bridge_peak_ft": 3.08,
+    "bridge_peak_ft": 2.65,
+    "band_ft": 1.2,
+    "event_peak_ft": 3.08,
     "kind": "hindcast",
-    "_note": "event_peak model applied to the ACTUAL total and API"
+    "_note": "crest model applied to the ACTUAL rain and wetness; event_peak_ft is last winter's two-input fit, kept for the report page"
    },
    "actual": {
     "total_rain_in": 0.35,
@@ -352,9 +372,11 @@
     "_note": "Open-Meteo previous-run archive, summed over the storm's local days"
    },
    "predicted": {
-    "bridge_peak_ft": 5.2,
+    "bridge_peak_ft": 4.37,
+    "band_ft": 1.53,
+    "event_peak_ft": 5.2,
     "kind": "hindcast",
-    "_note": "event_peak model applied to the ACTUAL total and API"
+    "_note": "crest model applied to the ACTUAL rain and wetness; event_peak_ft is last winter's two-input fit, kept for the report page"
    },
    "actual": {
     "total_rain_in": 3.23,
@@ -386,9 +408,11 @@
     "_note": "Open-Meteo previous-run archive, summed over the storm's local days"
    },
    "predicted": {
-    "bridge_peak_ft": 8.08,
+    "bridge_peak_ft": 6.64,
+    "band_ft": 2.32,
+    "event_peak_ft": 8.08,
     "kind": "hindcast",
-    "_note": "event_peak model applied to the ACTUAL total and API"
+    "_note": "crest model applied to the ACTUAL rain and wetness; event_peak_ft is last winter's two-input fit, kept for the report page"
    },
    "actual": {
     "total_rain_in": 5.54,
@@ -420,9 +444,11 @@
     "_note": "Open-Meteo previous-run archive, summed over the storm's local days"
    },
    "predicted": {
-    "bridge_peak_ft": 1.67,
+    "bridge_peak_ft": 1.64,
+    "band_ft": 1.2,
+    "event_peak_ft": 1.67,
     "kind": "hindcast",
-    "_note": "event_peak model applied to the ACTUAL total and API"
+    "_note": "crest model applied to the ACTUAL rain and wetness; event_peak_ft is last winter's two-input fit, kept for the report page"
    },
    "actual": {
     "total_rain_in": 0.21,
@@ -454,9 +480,11 @@
     "_note": "Open-Meteo previous-run archive, summed over the storm's local days"
    },
    "predicted": {
-    "bridge_peak_ft": 2.54,
+    "bridge_peak_ft": 2.6,
+    "band_ft": 1.2,
+    "event_peak_ft": 2.54,
     "kind": "hindcast",
-    "_note": "event_peak model applied to the ACTUAL total and API"
+    "_note": "crest model applied to the ACTUAL rain and wetness; event_peak_ft is last winter's two-input fit, kept for the report page"
    },
    "actual": {
     "total_rain_in": 1.36,
@@ -488,9 +516,11 @@
     "_note": "Open-Meteo previous-run archive, summed over the storm's local days"
    },
    "predicted": {
-    "bridge_peak_ft": 5.05,
+    "bridge_peak_ft": 5.86,
+    "band_ft": 2.05,
+    "event_peak_ft": 5.05,
     "kind": "hindcast",
-    "_note": "event_peak model applied to the ACTUAL total and API"
+    "_note": "crest model applied to the ACTUAL rain and wetness; event_peak_ft is last winter's two-input fit, kept for the report page"
    },
    "actual": {
     "total_rain_in": 3.76,
@@ -522,9 +552,11 @@
     "_note": "Open-Meteo previous-run archive, summed over the storm's local days"
    },
    "predicted": {
-    "bridge_peak_ft": 3.47,
+    "bridge_peak_ft": 3.2,
+    "band_ft": 1.2,
+    "event_peak_ft": 3.47,
     "kind": "hindcast",
-    "_note": "event_peak model applied to the ACTUAL total and API"
+    "_note": "crest model applied to the ACTUAL rain and wetness; event_peak_ft is last winter's two-input fit, kept for the report page"
    },
    "actual": {
     "total_rain_in": 0.95,
@@ -556,9 +588,11 @@
     "_note": "Open-Meteo previous-run archive, summed over the storm's local days"
    },
    "predicted": {
-    "bridge_peak_ft": 4.05,
+    "bridge_peak_ft": 4.15,
+    "band_ft": 1.45,
+    "event_peak_ft": 4.05,
     "kind": "hindcast",
-    "_note": "event_peak model applied to the ACTUAL total and API"
+    "_note": "crest model applied to the ACTUAL rain and wetness; event_peak_ft is last winter's two-input fit, kept for the report page"
    },
    "actual": {
     "total_rain_in": 1.45,
@@ -590,9 +624,11 @@
     "_note": "Open-Meteo previous-run archive, summed over the storm's local days"
    },
    "predicted": {
-    "bridge_peak_ft": 2.56,
+    "bridge_peak_ft": 2.35,
+    "band_ft": 1.2,
+    "event_peak_ft": 2.56,
     "kind": "hindcast",
-    "_note": "event_peak model applied to the ACTUAL total and API"
+    "_note": "crest model applied to the ACTUAL rain and wetness; event_peak_ft is last winter's two-input fit, kept for the report page"
    },
    "actual": {
     "total_rain_in": 0.34,
@@ -624,9 +660,11 @@
     "_note": "Open-Meteo previous-run archive, summed over the storm's local days"
    },
    "predicted": {
-    "bridge_peak_ft": 1.43,
+    "bridge_peak_ft": 1.53,
+    "band_ft": 1.2,
+    "event_peak_ft": 1.43,
     "kind": "hindcast",
-    "_note": "event_peak model applied to the ACTUAL total and API"
+    "_note": "crest model applied to the ACTUAL rain and wetness; event_peak_ft is last winter's two-input fit, kept for the report page"
    },
    "actual": {
     "total_rain_in": 0.2,
@@ -658,9 +696,11 @@
     "_note": "Open-Meteo previous-run archive, summed over the storm's local days"
    },
    "predicted": {
-    "bridge_peak_ft": 1.67,
+    "bridge_peak_ft": 2.03,
+    "band_ft": 1.2,
+    "event_peak_ft": 1.67,
     "kind": "hindcast",
-    "_note": "event_peak model applied to the ACTUAL total and API"
+    "_note": "crest model applied to the ACTUAL rain and wetness; event_peak_ft is last winter's two-input fit, kept for the report page"
    },
    "actual": {
     "total_rain_in": 0.46,
@@ -692,9 +732,11 @@
     "_note": "Open-Meteo previous-run archive, summed over the storm's local days"
    },
    "predicted": {
-    "bridge_peak_ft": 2.59,
+    "bridge_peak_ft": 3.04,
+    "band_ft": 1.2,
+    "event_peak_ft": 2.59,
     "kind": "hindcast",
-    "_note": "event_peak model applied to the ACTUAL total and API"
+    "_note": "crest model applied to the ACTUAL rain and wetness; event_peak_ft is last winter's two-input fit, kept for the report page"
    },
    "actual": {
     "total_rain_in": 1.3,
@@ -726,9 +768,11 @@
     "_note": "Open-Meteo previous-run archive, summed over the storm's local days"
    },
    "predicted": {
-    "bridge_peak_ft": 2.19,
+    "bridge_peak_ft": 2.26,
+    "band_ft": 1.2,
+    "event_peak_ft": 2.19,
     "kind": "hindcast",
-    "_note": "event_peak model applied to the ACTUAL total and API"
+    "_note": "crest model applied to the ACTUAL rain and wetness; event_peak_ft is last winter's two-input fit, kept for the report page"
    },
    "actual": {
     "total_rain_in": 0.45,
@@ -760,9 +804,11 @@
     "_note": "Open-Meteo previous-run archive, summed over the storm's local days"
    },
    "predicted": {
-    "bridge_peak_ft": 3.21,
+    "bridge_peak_ft": 3.71,
+    "band_ft": 1.3,
+    "event_peak_ft": 3.21,
     "kind": "hindcast",
-    "_note": "event_peak model applied to the ACTUAL total and API"
+    "_note": "crest model applied to the ACTUAL rain and wetness; event_peak_ft is last winter's two-input fit, kept for the report page"
    },
    "actual": {
     "total_rain_in": 1.84,
@@ -794,9 +840,11 @@
     "_note": "Open-Meteo previous-run archive, summed over the storm's local days"
    },
    "predicted": {
-    "bridge_peak_ft": 2.34,
+    "bridge_peak_ft": 2.22,
+    "band_ft": 1.2,
+    "event_peak_ft": 2.34,
     "kind": "hindcast",
-    "_note": "event_peak model applied to the ACTUAL total and API"
+    "_note": "crest model applied to the ACTUAL rain and wetness; event_peak_ft is last winter's two-input fit, kept for the report page"
    },
    "actual": {
     "total_rain_in": 0.39,

@@ -173,9 +173,10 @@ details summary{cursor:pointer;color:var(--gold-dark);font-weight:500;font-size:
 
   // ---- effects ----
   const ep = M.event_peak, si = M.sump_inflow;
-  const b = predictBridge(M, 3.0, api), b0 = predictBridge(M, 3.0, 0);
+  const shape = { season_in: w.season_rain_in || 0 };
+  const b = predictBridge(M, 3.0, api, null, shape), b0 = predictBridge(M, 3.0, 0, null, shape);
   $("effects").innerHTML =
-    `Each inch of index adds <b>${fmt(ep.beta[2])} ft</b> to the Bridge Street crest for the same storm, and <b>${fmt(si.beta[2], 1)} GPM</b> to peak sump inflow. `
+    `Each inch of index adds <b>${fmt(M.crest.beta[2])} ft</b> to the Bridge Street crest for the same storm, and <b>${fmt(si.beta[2], 1)} GPM</b> to peak sump inflow. `
     + `A 3-inch storm on today's ground crests near <b>${fmt(b.pt, 1)} ft</b>; on dry ground it would be ${fmt(b0.pt, 1)} ft. `
     + `Rain needed from here to reach the 6.5 ft notify line in one storm: <b>${fmt(b.rain_to_notify, 1)}"</b>. <a href="planner.html">Open the planner →</a>`;
 

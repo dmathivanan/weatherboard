@@ -210,14 +210,28 @@ def describe(d, i, events, models):
         )
 
     # what the planner's crest model would have said, given the rain that fell
-    ep = (models or {}).get("event_peak")
+    cm = (models or {}).get("crest")
     b = out["bridge_street_ft"]
-    if ep and b:
-        pred = ep["beta"][0] + ep["beta"][1] * total + ep["beta"][2] * float(d["api"].loc[s])
+    if cm:
+        # the model's third term: the heaviest 6 hours, scaled by how full the ground
+        # was when they began (rain since Oct 1 plus this storm's rain before them)
+        six = pd.Timedelta(hours=6)
+        t6 = roll["6h"].loc[w].idxmax()                    # label of the bin that closes the wettest 6 h
+        lead = float(r10.loc[s:t6 - six].sum())
+        season_before = float(r10.loc[season_of(s)[1].tz_convert("UTC"):s - step].sum())
+        sat = min((season_before + lead) / cm["sat_cap_in"], 1.0)
+        pred = (cm["beta"][0] + cm["beta"][1] * total + cm["beta"][2] * float(d["api"].loc[s])
+                + cm["beta"][3] * float(roll["6h"].loc[w].max()) * sat)
+        band = max(cm["band_min_ft"], cm["band_frac"] * pred)
+        out["rain"]["season_before_in"] = r(season_before)
+        out["rain"]["saturation"] = r(sat)
         out["planner_crest_model"] = dict(
-            predicted_ft=r(pred), band_95_ft=r(ep["band_95"]), observed_ft=b["crest"],
-            error_ft=r(b["crest"] - pred), inside_band=bool(abs(b["crest"] - pred) <= ep["band_95"]),
-            note="hindcast from the observed storm total and wetness index, not a forecast")
+            predicted_ft=r(pred), band_95_ft=r(band),
+            note="hindcast from the observed rain and wetness index, not a forecast")
+        if b:
+            out["planner_crest_model"].update(
+                observed_ft=b["crest"], error_ft=r(b["crest"] - pred),
+                inside_band=bool(abs(b["crest"] - pred) <= band))
     return out
 
 
@@ -259,7 +273,7 @@ def text(o):
         A(f"  sump peak inflow    {s['peak_inflow_gpm_15min']} GPM over 15 min at {s['peak_inflow_at']} "
           f"(pump moves {GPM} GPM)" + ("" if s["complete"] else f"   ** pump log ends {s['log_ends']}, mid-storm **"))
     m = o.get("planner_crest_model")
-    if m:
+    if m and "observed_ft" in m:
         A(f"  planner crest model {m['predicted_ft']} ft predicted vs {m['observed_ft']} observed "
           f"(error {m['error_ft']:+.2f} ft, band +/-{m['band_95_ft']}; "
           f"{'inside' if m['inside_band'] else 'OUTSIDE'} the band)")
@@ -289,7 +303,6 @@ def build_catalog(d, events, models):
     fc = None
     if forecast_cache(label).exists():
         fc = pd.read_csv(forecast_cache(label), parse_dates=["time"]).set_index("time")
-    ep = (models or {}).get("event_peak")
     rows = []
     for n, i in enumerate(picks, 1):
         o = describe(d, i, events, models)
@@ -302,9 +315,8 @@ def build_catalog(d, events, models):
                 f1 = r(seg["precipitation_previous_day1"].sum())
             if len(seg) and seg["precipitation_previous_day3"].notna().any():
                 f3 = r(seg["precipitation_previous_day3"].sum())
-        pred = None
-        if ep:
-            pred = r(ep["beta"][0] + ep["beta"][1] * rn["total_in"] + ep["beta"][2] * rn["wetness_index_at_start_in"])
+        pcm = o.get("planner_crest_model") or {}
+        pred = pcm.get("predicted_ft")
         notes = []
         if o["in_progress"]:
             notes.append("Rain within the last 6 h of the station record: totals can still grow.")
@@ -319,8 +331,8 @@ def build_catalog(d, events, models):
             "duration_h": o["duration_h"], "in_progress": o["in_progress"],
             "forecast": {"day_ahead_total_in": f1, "three_day_total_in": f3,
                          "_note": "Open-Meteo previous-run archive, summed over the storm's local days"},
-            "predicted": {"bridge_peak_ft": pred, "kind": "hindcast",
-                          "_note": "event_peak model applied to the ACTUAL total and API"},
+            "predicted": {"bridge_peak_ft": pred, "band_ft": pcm.get("band_95_ft"), "kind": "hindcast",
+                          "_note": "crest model applied to the ACTUAL rain and wetness"},
             "actual": {"total_rain_in": rn["total_in"], "peak_1h_in": rn["peak_1h_in"],
                        "peak_10min_in": rn["peak_10min_in"], "peak_30min_in": rn["peak_30min_in"],
                        "peak_6h_in": rn["peak_6h_in"], "api_at_start": rn["wetness_index_at_start_in"],

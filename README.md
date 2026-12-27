@@ -71,9 +71,15 @@ chips under each slider offer the other sources' numbers.
 
 All from `models.json`:
 
-- **Bridge Street crest** `peak_ft = 1.19 + 0.93 × total_in + 0.33 × API`
-  (R² 0.82, n = 24, 95 % band ±1.5 ft). Fitted on a winter whose highest crest
-  was 7.38 ft; above that the page says so.
+- **Bridge Street crest** `peak_ft = 1.10 + 0.44 × total_in + 0.18 × API + 1.60 × heaviest_6h_in × saturation`,
+  where `saturation = min((rain since Oct 1 + this storm's rain before its heaviest 6 h) / 10 in, 1)`
+  (`models.json → crest`; R² 0.80, n = 193 storms, winters 2018-19 to 2026-27, highest crest 13.8 ft).
+  The band is 35 % of the predicted crest, at least 1.2 ft; it held about nine storms in ten when
+  each winter was left out of the fit. Rain before Nov 2025 is Marin County's gauge at San Anselmo
+  fire station 19 (the Bridge Street site) scaled 6 % up to the house station, which it tracks at
+  r = 0.995. The heaviest 6 hours come from the hourly forecast behind each plan.
+  `python analysis/crest_refit.py fit` prints it against the alternatives. Last winter's two-input
+  fit (`event_peak`: 1.19 + 0.93 × total + 0.33 × API, n = 24) is kept for the report page only.
 - **Rate-based cross-check**: the Layer 3A rising-limb model fed an estimated
   heaviest-6-hour rain (`r6h_from_storm`, R² 0.83).
 - **Ross equivalent** from `bridge = 0.767 × ross − 1.96` (R² 0.997), with the

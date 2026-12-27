@@ -228,6 +228,50 @@ def fit(T=None):
     return T
 
 
+# -------------------------------------------------------- the live model
+LIVE_COLS = ["total_rain_in", "api_at_start", "pk6_satlead"]
+BAND_FRAC, BAND_MIN_FT = 0.35, 1.2          # covers ~90% of left-out-season errors
+
+
+def saturation(season_before_in, lead_in, cap=SAT_CAP_IN):
+    return min((season_before_in + lead_in) / cap, 1.0)
+
+
+def crest_predict(model, total, api, peak_6h, lead, season_before):
+    b = model["beta"]
+    return b[0] + b[1] * total + b[2] * api + b[3] * peak_6h * saturation(season_before, lead, model["sat_cap_in"])
+
+
+def crest_band(model, pt):
+    return max(model["band_min_ft"], model["band_frac"] * pt)
+
+
+def live_model():
+    """The crest model the planner runs (models.json -> crest), fitted on every storm in the table."""
+    T = features(pd.read_csv(TABLE))
+    beta, X = ols(T, LIVE_COLS)
+    res = T.crest_ft - X @ beta
+    e = T.crest_ft - loso(T, LIVE_COLS)
+    big = T.crest_ft >= 6
+    rmse = lambda v: round(float(np.sqrt((v ** 2).mean())), 2)
+    return {
+        "beta": [round(float(v), 4) for v in beta],
+        "cols": ["total_rain_in", "api_at_start", "peak_6h_in x saturation"],
+        "sat_cap_in": SAT_CAP_IN, "band_frac": BAND_FRAC, "band_min_ft": BAND_MIN_FT,
+        "n": int(len(T)), "seasons": f"{int(T.season.min())}-{int(T.season.max()) + 1}",
+        "r2": round(float(1 - res.var() / T.crest_ft.var()), 4),
+        "residual_sd": round(float(res.std(ddof=len(beta))), 3),
+        "left_out_season_rmse_ft": rmse(e), "left_out_season_rmse_big_ft": rmse(e[big]),
+        "fitted_max": {"crest_ft": float(T.crest_ft.max()), "total_rain_in": float(T.total_rain_in.max()),
+                       "peak_6h_in": float(T.peak_6h_in.max())},
+        "_note": ("Bridge Street crest = b0 + b1 x storm total + b2 x wetness index at onset + b3 x heaviest 6 h x "
+                  "saturation, where saturation = min((rain since Oct 1 + this storm's rain before its heaviest "
+                  "6 h) / sat_cap_in, 1). Fitted by analysis/crest_refit.py on the county gauge at San Anselmo "
+                  "since 2018 and the house station since Nov 2025. The band is band_frac x the crest, at least "
+                  "band_min_ft; it held about 90% of storms when each winter was left out of the fit."),
+    }
+
+
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else "fit"
     if cmd == "fetch":

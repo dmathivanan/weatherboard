@@ -11,6 +11,7 @@ Fits reproduced here (all from events.csv, storms with >= 0.10 in and a Bridge
 Street peak, n = 24, winter 2025-26):
 
   event_peak        peak_ft  = b0 + b1*total_rain_in + b2*api_at_start      (report sec. 4, R2 0.82)
+  crest             the model the planner runs: crest_refit.live_model(), nine winters (not events.csv)
   r6h_from_storm    peak_6h  = c0 + c1*total_rain_in + c2*peak_1h_in         (feeds the Layer 3A cross-check)
   r10_from_r1h      peak_10m = k * peak_1h_in                               (through origin)
   sump_inflow       peak_gpm = d0 + d1*peak_10min_in + d2*api_at_start       (15-min peak inflow)
@@ -25,6 +26,8 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+
+import crest_refit
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
@@ -62,6 +65,10 @@ def main():
     m["event_peak"] = ols(E, ["total_rain_in", "api_at_start"], "peak_bridge_stage_ft")
     m["event_peak"]["_note"] = ("Bridge Street crest from the storm total and the wetness index at onset. "
                                 "Fitted on a winter whose highest crest was 7.38 ft; above that it is extrapolation.")
+    # The crest model the planner runs: nine winters, with the heaviest 6 hours on
+    # saturated ground as a third term. event_peak above stays as last winter's fit
+    # (the report page).
+    m["crest"] = crest_refit.live_model()
     m["r6h_from_storm"] = ols(E, ["total_rain_in", "peak_rain_1h_in"], "peak_rain_6h_in")
     m["r10_from_r1h"] = ols(E, ["peak_rain_1h_in"], "peak_rain_10min_in", origin=True)
     m["sump_inflow"] = ols(E, ["peak_rain_10min_in", "api_at_start"], "peak_inflow_gpm")
@@ -125,6 +132,14 @@ def main():
     if fcp.exists():
         fc = pd.read_csv(fcp, parse_dates=["time"]).set_index("time")
     b = m["event_peak"]["beta"]
+    C = m["crest"]
+    # this storm's rain before its heaviest 6 hours, from the long storm table
+    ct = pd.read_csv(crest_refit.TABLE)
+    ct_start = pd.to_datetime(ct.start).dt.tz_localize(TZ, ambiguous="NaT", nonexistent="NaT")
+
+    def lead_rain(start):
+        gap = (ct_start - start).abs()
+        return float(ct.lead_rain_in[gap.idxmin()]) if gap.min() <= pd.Timedelta(hours=3) else 0.0
     rows = []
     for _, e in E.sort_values("start").iterrows():
         s = pd.to_datetime(e.start, utc=True).tz_convert(TZ)
@@ -135,15 +150,20 @@ def main():
             if len(seg):
                 f1 = round(float(seg.precipitation_previous_day1.sum()), 2)
                 f3 = round(float(seg.precipitation_previous_day3.sum()), 2)
-        pred = b[0] + b[1] * e.total_rain_in + b[2] * e.api_at_start
+        last_winter_fit = b[0] + b[1] * e.total_rain_in + b[2] * e.api_at_start
+        pred = crest_refit.crest_predict(C, e.total_rain_in, e.api_at_start, e.peak_rain_6h_in,
+                                         lead_rain(s), e.season_rain_at_start_in)
         rows.append({
             "id": f"2025-26-{int(e.event):02d}", "season": "2025-26",
             "start_local": s.strftime("%Y-%m-%dT%H:%M"), "end_local": en.strftime("%Y-%m-%dT%H:%M"),
             "duration_h": e.duration_h,
             "forecast": {"day_ahead_total_in": f1, "three_day_total_in": f3,
                          "_note": "Open-Meteo previous-run archive, summed over the storm's local days"},
-            "predicted": {"bridge_peak_ft": round(float(pred), 2), "kind": "hindcast",
-                          "_note": "event_peak model applied to the ACTUAL total and API"},
+            "predicted": {"bridge_peak_ft": round(float(pred), 2),
+                          "band_ft": round(float(crest_refit.crest_band(C, pred)), 2),
+                          "event_peak_ft": round(float(last_winter_fit), 2), "kind": "hindcast",
+                          "_note": "crest model applied to the ACTUAL rain and wetness; event_peak_ft is "
+                                   "last winter's two-input fit, kept for the report page"},
             "actual": {"total_rain_in": e.total_rain_in, "peak_1h_in": e.peak_rain_1h_in,
                        "peak_10min_in": e.peak_rain_10min_in, "peak_30min_in": e.peak_rain_30min_in,
                        "peak_6h_in": e.peak_rain_6h_in, "api_at_start": e.api_at_start,
