@@ -531,7 +531,7 @@
     "peak_30min_in": 0.24,
     "peak_6h_in": 0.5,
     "api_at_start": 3.88,
-    "bridge_peak_ft": 2.47,
+    "bridge_peak_ft": 2.68,
     "ross_peak_ft": 5.59,
     "ross_peak_cfs": 100.0,
     "sump_peak_inflow_gpm": null,
