@@ -476,7 +476,7 @@
    "start_local": "2026-12-26T00:20",
    "end_local": "2026-12-26T16:00",
    "duration_h": 15.7,
-   "in_progress": true,
+   "in_progress": false,
    "forecast": {
     "day_ahead_total_in": null,
     "three_day_total_in": null,
@@ -504,7 +504,43 @@
     "sump_peak_runs_per_15min": 15,
     "sump_gallons": 10154.0
    },
-   "notes": "Rain within the last 6 h of the station record: totals can still grow. Pump log ends Sat Dec 26 13:50: sump columns may be short until a new PumpFuse export."
+   "notes": "Pump log ends Sat Dec 26 13:50: sump columns may be short until a new PumpFuse export."
+  },
+  {
+   "id": "2026-27-15",
+   "season": "2026-27",
+   "start_local": "2026-12-28T06:30",
+   "end_local": "2026-12-28T08:40",
+   "duration_h": 2.2,
+   "in_progress": true,
+   "forecast": {
+    "day_ahead_total_in": null,
+    "three_day_total_in": null,
+    "_note": "Open-Meteo previous-run archive, summed over the storm's local days"
+   },
+   "predicted": {
+    "bridge_peak_ft": 2.4,
+    "band_ft": 1.2,
+    "kind": "hindcast",
+    "_note": "crest model applied to the ACTUAL rain and wetness"
+   },
+   "actual": {
+    "total_rain_in": 0.3,
+    "peak_1h_in": 0.21,
+    "peak_10min_in": 0.06,
+    "peak_30min_in": 0.11,
+    "peak_6h_in": 0.3,
+    "api_at_start": 3.88,
+    "bridge_peak_ft": 2.32,
+    "ross_peak_ft": 5.26,
+    "ross_peak_cfs": 63.0,
+    "sump_peak_inflow_gpm": null,
+    "sump_runs": null,
+    "sump_peak_run_s": null,
+    "sump_peak_runs_per_15min": null,
+    "sump_gallons": null
+   },
+   "notes": "Rain within the last 6 h of the station record: totals can still grow. Pump log ends Sat Dec 26 13:50, before this storm: sump columns need a new PumpFuse export."
   }
  ]
 }
