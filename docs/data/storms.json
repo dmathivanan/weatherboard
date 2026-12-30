@@ -520,18 +520,18 @@
    },
    "predicted": {
     "bridge_peak_ft": 8.61,
-    "band_ft": 3.01,
+    "band_ft": 3.02,
     "kind": "hindcast",
     "_note": "crest model applied to the ACTUAL rain and wetness"
    },
    "actual": {
-    "total_rain_in": 5.63,
+    "total_rain_in": 5.64,
     "peak_1h_in": 1.06,
     "peak_10min_in": 0.35,
     "peak_30min_in": 0.66,
     "peak_6h_in": 2.73,
     "api_at_start": 3.88,
-    "bridge_peak_ft": 15.7,
+    "bridge_peak_ft": 15.91,
     "ross_peak_ft": 16.11,
     "ross_peak_cfs": 3140.0,
     "sump_peak_inflow_gpm": 33.2,
