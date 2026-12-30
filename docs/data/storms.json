@@ -510,8 +510,8 @@
    "id": "2026-27-15",
    "season": "2026-27",
    "start_local": "2026-12-28T06:30",
-   "end_local": "2026-12-29T16:10",
-   "duration_h": 33.7,
+   "end_local": "2026-12-29T16:40",
+   "duration_h": 34.2,
    "in_progress": true,
    "forecast": {
     "day_ahead_total_in": null,
@@ -519,17 +519,17 @@
     "_note": "Open-Meteo previous-run archive, summed over the storm's local days"
    },
    "predicted": {
-    "bridge_peak_ft": 5.53,
-    "band_ft": 1.94,
+    "bridge_peak_ft": 5.61,
+    "band_ft": 1.96,
     "kind": "hindcast",
     "_note": "crest model applied to the ACTUAL rain and wetness"
    },
    "actual": {
-    "total_rain_in": 3.7,
+    "total_rain_in": 3.81,
     "peak_1h_in": 0.35,
     "peak_10min_in": 0.11,
     "peak_30min_in": 0.24,
-    "peak_6h_in": 1.33,
+    "peak_6h_in": 1.35,
     "api_at_start": 3.88,
     "bridge_peak_ft": 7.42,
     "ross_peak_ft": 11.25,
