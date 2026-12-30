@@ -534,13 +534,13 @@
     "bridge_peak_ft": 15.91,
     "ross_peak_ft": 18.11,
     "ross_peak_cfs": 4010.0,
-    "sump_peak_inflow_gpm": 33.2,
-    "sump_runs": 523,
-    "sump_peak_run_s": 38.0,
-    "sump_peak_runs_per_15min": 14,
-    "sump_gallons": 13251.0
+    "sump_peak_inflow_gpm": 121.4,
+    "sump_runs": 737,
+    "sump_peak_run_s": 781.0,
+    "sump_peak_runs_per_15min": 15,
+    "sump_gallons": 25054.0
    },
-   "notes": "Rain within the last 6 h of the station record: totals can still grow. Pump log ends Tue Dec 29 17:21: sump columns may be short until a new PumpFuse export."
+   "notes": "Rain within the last 6 h of the station record: totals can still grow."
   }
  ]
 }
