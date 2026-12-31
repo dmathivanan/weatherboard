@@ -130,7 +130,7 @@ def describe(d, i, events, models):
 
     r10 = d["rain10"]
     roll = {k: r10.rolling(n, min_periods=1).sum() for k, n in
-            (("10min", 1), ("30min", 3), ("1h", 6), ("3h", 18), ("6h", 36), ("24h", 144))}
+            (("10min", 1), ("30min", 3), ("1h", 6), ("2h", 12), ("3h", 18), ("6h", 36), ("24h", 144))}
     w = slice(s, e)
     total = float(r10.loc[w].sum())
     # The station stamps each 5-min record at the END of the interval it covers,
@@ -213,21 +213,38 @@ def describe(d, i, events, models):
     cm = (models or {}).get("crest")
     b = out["bridge_street_ft"]
     if cm:
-        # the model's third term: the heaviest 6 hours, scaled by how full the ground
-        # was when they began (rain since Oct 1 plus this storm's rain before them)
-        six = pd.Timedelta(hours=6)
+        # the heaviest 6 hours, scaled by how full the ground was when they began
+        # (rain since Oct 1 plus this storm's rain before them)
+        six, two = pd.Timedelta(hours=6), pd.Timedelta(hours=2)
         t6 = roll["6h"].loc[w].idxmax()                    # label of the bin that closes the wettest 6 h
         lead = float(r10.loc[s:t6 - six].sum())
         season_before = float(r10.loc[season_of(s)[1].tz_convert("UTC"):s - step].sum())
         sat = min((season_before + lead) / cm["sat_cap_in"], 1.0)
         pred = (cm["beta"][0] + cm["beta"][1] * total + cm["beta"][2] * float(d["api"].loc[s])
                 + cm["beta"][3] * float(roll["6h"].loc[w].max()) * sat)
+        detail = {}
+        if len(cm["beta"]) > 4 and cm.get("level"):
+            # the heaviest 2 hours, scaled by the creek level when they begin; that level
+            # is the model's own estimate from the level before the rain and the rain
+            # between, as the planner would have had it at the onset
+            lv = cm["level"]
+            t2 = roll["2h"].loc[w].idxmax()                # label of the bin that closes the wettest 2 h
+            pk2 = float(roll["2h"].loc[w].max())
+            lead2 = float(r10.loc[s:t2 - two].sum())
+            last3 = float(r10.loc[max(s, t2 - two - pd.Timedelta(hours=3) + step):t2 - two].sum())
+            level0 = b["before"] if b and b.get("before") is not None else lv["quiet_level_ft"]
+            level = max(lv["beta"][0] + lv["beta"][1] * level0 + lv["beta"][2] * lead2 * sat + lv["beta"][3] * last3 * sat, 0.0)
+            pred += cm["beta"][4] * pk2 * sat * level
+            br = d["bridge"].dropna().loc[:t2 - two + step]
+            detail = dict(peak_2h_in=r(pk2), heaviest_2h_from=local(t2 - two + step),
+                          creek_before_ft=r(level0), creek_at_burst_model_ft=r(level),
+                          creek_at_burst_observed_ft=r(float(br.iloc[-1])) if len(br) else None)
         band = max(cm["band_min_ft"], cm["band_frac"] * pred)
         out["rain"]["season_before_in"] = r(season_before)
         out["rain"]["saturation"] = r(sat)
         out["planner_crest_model"] = dict(
-            predicted_ft=r(pred), band_95_ft=r(band),
-            note="hindcast from the observed rain and wetness index, not a forecast")
+            predicted_ft=r(pred), band_95_ft=r(band), **detail,
+            note="hindcast from the observed rain, wetness index and the creek level before the rain, not a forecast")
         if b:
             out["planner_crest_model"].update(
                 observed_ft=b["crest"], error_ft=r(b["crest"] - pred),
@@ -277,6 +294,9 @@ def text(o):
         A(f"  planner crest model {m['predicted_ft']} ft predicted vs {m['observed_ft']} observed "
           f"(error {m['error_ft']:+.2f} ft, band +/-{m['band_95_ft']}; "
           f"{'inside' if m['inside_band'] else 'OUTSIDE'} the band)")
+        if m.get("peak_2h_in") is not None:
+            A(f"                      heaviest 2 h {m['peak_2h_in']} in from {m['heaviest_2h_from']}; creek then: model "
+              f"{m['creek_at_burst_model_ft']} ft, gauge {m['creek_at_burst_observed_ft']} ft (before the rain {m['creek_before_ft']} ft)")
     return "\n".join(L)
 
 

@@ -100,6 +100,14 @@ table.mdl td small{color:var(--mute);font-size:.74rem}
       <div class="meter"><i id="apimeter" style="width:0"></i></div>
       <div class="note" id="apinote" style="margin-top:2px"></div>
 
+      <label>Creek at Bridge Street when the rain starts <b id="levelv">–</b> <span class="u">ft</span></label>
+      <div class="pair">
+        <input type="range" id="level" min="0" max="16" step="0.05" value="0">
+        <input type="number" id="leveln" min="0" max="20" step="0.05" value="0">
+      </div>
+      <div class="chips" id="levelchips"></div>
+      <div class="note" id="levelnote" style="margin-top:2px"></div>
+
       <label>Rain starts</label>
       <input type="datetime-local" id="onset">
       <label>Heaviest rain at</label>
@@ -185,7 +193,7 @@ table.mdl td small{color:var(--mute);font-size:.74rem}
   </section>
 </main>
 
-<script src="assets/planner.js?v=16"></script>
+<script src="assets/planner.js?v=17"></script>
 <script>
 (async () => {
   renderNav("planner");
@@ -240,7 +248,7 @@ table.mdl td small{color:var(--mute);font-size:.74rem}
   }
 
   // ---- inputs ----
-  const ids = ["total", "peak", "api"];
+  const ids = ["total", "peak", "api", "level"];
   const link = (id) => {
     const r = $(id), n = $(id + "n");
     r.addEventListener("input", () => { n.value = r.value; run(); });
@@ -254,6 +262,7 @@ table.mdl td small{color:var(--mute);font-size:.74rem}
     setVal("total", cur.total_48h_in ?? 0);
     setVal("peak", cur.peak_1h_inhr ?? 0);
     setVal("api", cur.api_in ?? 0);
+    setVal("level", +(planShape(F, M, cur || {}).level0_ft ?? 0).toFixed(2));
     const now = Math.ceil(Date.now() / 3600e3) * 3600e3;   // next top of the hour
     // no rain in the window: a chosen date still anchors the timing, otherwise tomorrow
     const dry = win ? Math.max(now, parseLocal(win.from + "T00:00")) : now + 24 * 3600e3;
@@ -266,6 +275,20 @@ table.mdl td small{color:var(--mute);font-size:.74rem}
     run();
   }
   $("reset").addEventListener("click", fromForecast);
+
+  // the creek level the plan starts from: where the box's starting value came from
+  function paintLevel() {
+    const s = planShape(F, M, cur || {}).start || {}, L = M.crest.level || {};
+    const chips = [], lc = (label, v) => v == null ? "" : `<button class="chip" data-id="level" data-v="${(+v).toFixed(2)}">${label} <b>${fmt(v, 2)}</b></button>`;
+    chips.push(lc("Last gauge reading", s.gauge_ft), lc("Usual before a storm, wet ground", L.quiet_level_ft));
+    $("levelchips").innerHTML = chips.join("");
+    const read = s.gauge_ft != null ? `Gauge read ${fmt(s.gauge_ft, 2)} ft at ${whenStr(s.gauge_at)}. ` : "No gauge reading in the forecast file. ";
+    const hrs = s.hours_to_onset, ahead = hrs == null ? "" : hrs >= 36 ? `about ${Math.round(hrs / 24)} days later` : `about ${Math.round(hrs)} h later`;
+    const why = s.gauge_ft == null ? `The plan starts from ${fmt(L.quiet_level_ft, 1)} ft, the usual level before a storm on wet ground.`
+      : s.source === "gauge" ? "The plan starts from that reading."
+      : `The rain starts ${ahead}; the creek falls back toward ${fmt(s.base_ft, 1)} ft between storms, so the plan starts from ${fmt(s.level0_ft, 1)} ft. Rain before then is not counted.`;
+    $("levelnote").textContent = read + why + " On a storm day, type the current reading: a burst on a high creek crests much higher.";
+  }
 
   // alternative-source chips for the two sliders
   const chip = (label, v, id) => v == null ? "" :
@@ -338,7 +361,7 @@ table.mdl td small{color:var(--mute);font-size:.74rem}
       if (w) u.searchParams.set("from", w.from); else u.searchParams.delete("from");
       history.replaceState(null, "", u);
     } catch {}
-    paintStamp(); paintChips(); paintFrom(); fromForecast(); paintTwoWeeks();
+    paintStamp(); paintChips(); paintLevel(); paintFrom(); fromForecast(); paintTwoWeeks();
   }
   fromEl.addEventListener("change", () => setFrom(fromEl.value || null));
   $("fromnext").addEventListener("click", () => setFrom(null));
@@ -358,12 +381,17 @@ table.mdl td small{color:var(--mute);font-size:.74rem}
     };
   }
   // The crest model's burst inputs come from the hourly forecast behind the plan.
-  // A total moved by hand keeps that storm's shape (same share in its heaviest 6 h).
+  // A total moved by hand keeps that storm's shape (same share in its heaviest 6 h
+  // and 2 h); a peak hour moved by hand moves the heaviest 2 h with it (crestShape).
+  // The creek level is the box, which starts from the gauge (startLevel).
   function shapeFor(total) {
     const base = planShape(F, M, cur || {});
+    const level0_ft = +$("leveln").value || 0;
     const k = base.peak_6h_in != null && cur.total_48h_in > 0 ? total / cur.total_48h_in : null;
-    return k == null ? { season_in: base.season_in }
-      : { peak_6h_in: base.peak_6h_in * k, lead_rain_in: base.lead_rain_in * k, season_in: base.season_in };
+    return k == null ? { season_in: base.season_in, level0_ft }
+      : { peak_6h_in: base.peak_6h_in * k, lead_rain_in: base.lead_rain_in * k, season_in: base.season_in,
+          peak_2h_in: base.peak_2h_in * k, lead2_in: base.lead2_in * k, last3_in: base.last3_in * k,
+          peak_1h_ref: base.peak_1h_ref != null ? base.peak_1h_ref * k : null, level0_ft };
   }
   let last = null;
   function run() {
@@ -371,6 +399,7 @@ table.mdl td small{color:var(--mute);font-size:.74rem}
     const out = evaluatePlan(M, inp);
     last = { inp, out };
     $("totalv").textContent = fmt(inp.total); $("peakv").textContent = fmt(inp.peak1h); $("apiv").textContent = fmt(inp.api);
+    $("levelv").textContent = fmt(inp.shape.level0_ft, 1);
     const W = M.wetness;
     const pct = clamp(100 * inp.api / W.saturated_api_in, 0, 100);
     $("apimeter").style.width = pct + "%";
@@ -388,7 +417,8 @@ table.mdl td small{color:var(--mute);font-size:.74rem}
     // creek
     const b = out.bridge;
     $("bpt").innerHTML = fmt(b.pt, 1) + "<small>ft</small>";
-    $("bband").textContent = `likely range ${fmt(b.lo, 1)} – ${fmt(b.hi, 1)} ft (9 storms in 10) · ${fmt(b.r6h, 1)}" in the heaviest 6 h, ground ${Math.round(b.saturation * 100)}% saturated`;
+    $("bband").textContent = `likely range ${fmt(b.lo, 1)} – ${fmt(b.hi, 1)} ft (9 storms in 10) · ${fmt(b.r6h, 1)}" in the heaviest 6 h, ground ${Math.round(b.saturation * 100)}% saturated`
+      + (b.level_at_burst != null ? ` · ${fmt(b.r2h, 1)}" in the heaviest 2 h, landing on a creek near ${fmt(b.level_at_burst, 1)} ft` : "");
     $("bridgefit").textContent = `R² ${M.crest.r2} · n=${M.crest.n} storms since 2018`;
     $("rosseq").innerHTML = `${fmt(out.ross.ross, 1)}<span class="u">ft</span>` + (out.ross.inRange ? "" : ' <span class="u bad">beyond fitted range</span>');
     const dist = (line, need) => {
@@ -402,6 +432,7 @@ table.mdl td small{color:var(--mute);font-size:.74rem}
     $("crest").textContent = out.crestMs ? whenStr(out.crestMs) + " (heaviest rain + " + out.lagH + " h)" : "–";
     const warns = [];
     if (b.extrapolated) warns.push(`Beyond the record since 2018 (highest crest ${M.crest.fitted_max.crest_ft} ft, largest storm ${M.crest.fitted_max.total_rain_in}", heaviest 6 h ${M.crest.fitted_max.peak_6h_in}"): untested up there.`);
+    if (b.hi >= 6.5 && M.crest.big_storm_bias_ft != null) warns.push(`The model runs low on the biggest crests: with each winter left out of the fit, crests of 6 ft or more came in ${fmt(M.crest.big_storm_bias_ft, 1)} ft above it on average, and Dec 29, 2026 (15.9 ft) about 3 ft above it even with the rain known. Plan for the top of the range.`);
     if (b.pt >= 6.5) warns.push("Past the notify line the Ross mapping is still inside its fitted range; the 13 ft line is a 1.6× extrapolation.");
     $("bwarn").innerHTML = warns.join("<br>");
 
@@ -502,7 +533,7 @@ table.mdl td small{color:var(--mute);font-size:.74rem}
     plans.push({
       id, saved_local: toLocalInput(Date.now()), forecast_generated_utc: F.generated_utc || null,
       start_local: toLocalInput(inp.onset), end_local: toLocalInput(inp.end),
-      forecast: { total_48h_in: inp.total, peak_1h_inhr: inp.peak1h, api_in: inp.api,
+      forecast: { total_48h_in: inp.total, peak_1h_inhr: inp.peak1h, api_in: inp.api, creek_start_ft: inp.shape.level0_ft,
                   ar_category: inp.ar_category, flood_watch: inp.flood_watch,
                   window_from: win ? win.from : null,
                   source: "planner inputs as saved" },

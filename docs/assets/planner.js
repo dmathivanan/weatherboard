@@ -96,30 +96,72 @@ function lin(fit, ...x) {
 }
 
 /* Bridge Street crest (models.json -> crest, nine winters of county and station
-   data): storm total, wetness index at onset, and the heaviest 6 hours scaled by
-   how saturated the ground is when they begin. Saturation is the rain since Oct 1
-   plus this storm's rain before its heaviest 6 hours, over sat_cap_in, capped at 1.
+   data), in two steps. Step 1 (crest.level): the creek level when the storm's
+   heaviest 2 hours begin, from the level at the start of the plan and the rain
+   before the burst. Step 2: storm total, wetness index at onset, the heaviest 6
+   hours scaled by saturation, and the heaviest 2 hours scaled by saturation and
+   by that level, because a burst on a creek that is already high counts for more.
+   Saturation is the rain since Oct 1 plus this storm's rain before its heaviest
+   6 hours, over sat_cap_in, capped at 1.
    `shape` carries what the hourly forecast knows ({peak_6h_in, lead_rain_in,
-   season_in}, from stormShape); what it lacks is estimated from the total and the
-   peak hour. Returns point, band, and the rain needed to reach each town line. */
+   peak_2h_in, lead2_in, last3_in, level0_ft, season_in}, from planShape); what it
+   lacks is estimated from the total and the peak hour. peak_1h_ref is the peak
+   hour that shape was read with: a peak moved by hand moves the heaviest 2 hours
+   with it. Returns point, band, and the rain needed to reach each town line. */
 function crestShape(M, total, peak1h, shape) {
-  const x = shape || {};
+  const x = shape || {}, S = M.crest.shape || {}, L = M.crest.level || {};
   const est = peak1h != null ? lin(M.r6h_from_storm, total, peak1h) : 0.56 * total;   // 0.56: median share, storms of 1.5 in or more
-  const r6 = x.peak_6h_in != null ? x.peak_6h_in : Math.max(0, Math.min(total, est));
+  let r6 = x.peak_6h_in != null ? x.peak_6h_in : Math.max(0, Math.min(total, est));
   const lead = x.lead_rain_in != null ? x.lead_rain_in : Math.max(0, total - r6) / 2;  // about half the rest falls first
-  return { r6, lead, season: x.season_in || 0 };
+  let pk2 = x.peak_2h_in != null
+    ? x.peak_2h_in + (peak1h != null && x.peak_1h_ref != null ? (S.pk2_per_pk1 || 0) * (peak1h - x.peak_1h_ref) : 0)
+    : peak1h != null ? (S.pk2_per_pk1 || 0) * peak1h + (S.pk2_per_pk6 || 0) * r6 : (S.pk2_share_of_pk6 || 0.5) * r6;
+  pk2 = Math.max(pk2, 0);
+  if (x.peak_2h_in == null) pk2 = Math.min(Math.max(pk2, peak1h || 0), r6);   // an estimate stays inside the 6 hours
+  else r6 = Math.max(r6, pk2);                                                 // a peak raised by hand lifts the 6 hours too
+  const lead2 = x.lead2_in != null ? x.lead2_in : lead + (r6 - pk2) / 2;       // the burst sits mid-way through the 6 hours
+  const last3 = x.last3_in != null ? x.last3_in : Math.min(lead2, (r6 - pk2) / 2);
+  return { r6, lead, pk2, lead2, last3, season: x.season_in || 0,
+           level0: x.level0_ft != null ? x.level0_ft : (L.quiet_level_ft ?? 2) };
+}
+function crestSat(M, c) { return Math.min((c.season + c.lead) / M.crest.sat_cap_in, 1); }
+/* Step 1: the creek level when the heaviest 2 hours begin. */
+function levelAtBurst(M, c) {
+  const L = M.crest.level, sat = crestSat(M, c);
+  if (!L) return null;
+  return Math.max(0, L.beta[0] + L.beta[1] * c.level0 + L.beta[2] * c.lead2 * sat + L.beta[3] * c.last3 * sat);
 }
 function crestAt(M, total, api, c) {
-  const f = M.crest, b = f.beta;
-  return b[0] + b[1] * total + b[2] * api + b[3] * c.r6 * Math.min((c.season + c.lead) / f.sat_cap_in, 1);
+  const b = M.crest.beta, sat = crestSat(M, c);
+  let pt = b[0] + b[1] * total + b[2] * api + b[3] * c.r6 * sat;
+  if (b.length > 4 && M.crest.level) pt += b[4] * c.pk2 * sat * levelAtBurst(M, c);
+  return pt;
+}
+/* The creek level a plan starts from: the last gauge reading, carried forward to
+   the onset. Between storms the creek falls back toward a base level
+   (crest.level.recession, fitted on dry spells); a creek below the base stays put.
+   Rain between now and the onset is not counted, so a plan that starts after an
+   earlier storm in the forecast begins too low: type the level in the box. */
+function startLevel(F, M, onset) {
+  const L = (M.crest || {}).level || {}, R = L.recession || {}, quiet = L.quiet_level_ft ?? 2;
+  const cn = (F && F.creek_now) || {}, now = cn.bridge_stage_ft;
+  if (now == null) return { level0_ft: quiet, gauge_ft: null, source: "typical" };
+  const read = Date.parse(cn.bridge_observed || (F && F.generated_utc) || "") || Date.now();
+  const hrs = onset ? Math.max(0, (parseLocal(onset) - read) / 3600e3) : 24;
+  const base = R.base_ft ?? quiet;
+  const fell = now > base ? base + (now - base) * Math.exp(-hrs / (R.tau_h || 24)) : now;
+  return { level0_ft: fell, gauge_ft: now, gauge_at: read, hours_to_onset: hrs, base_ft: base,
+           source: now - fell < 0.05 ? "gauge" : "receded" };
 }
 function predictBridge(M, total, api, peak1h, shape) {
   const f = M.crest, c = crestShape(M, total, peak1h, shape);
   const pt = crestAt(M, total, api, c);
   const half = Math.max(f.band_min_ft, f.band_frac * pt);
   // rain for a line: this storm scaled up with its shape kept (same share in the heaviest 6 h)
-  const k = total > 0 ? { r6: c.r6 / total, lead: c.lead / total } : { r6: 0.56, lead: 0.22 };
-  const at = t => crestAt(M, t, api, { r6: k.r6 * t, lead: k.lead * t, season: c.season });
+  const k = total > 0 ? { r6: c.r6 / total, lead: c.lead / total, pk2: c.pk2 / total, lead2: c.lead2 / total, last3: c.last3 / total }
+    : { r6: 0.56, lead: 0.22, pk2: 0.33, lead2: 0.335, last3: 0.115 };
+  const at = t => crestAt(M, t, api, { r6: k.r6 * t, lead: k.lead * t, pk2: k.pk2 * t, lead2: k.lead2 * t, last3: k.last3 * t,
+                                       season: c.season, level0: c.level0 });
   const needed = line => {
     if (pt >= line) return total;
     let lo = total, hi = Math.max(1, total * 2);
@@ -130,7 +172,7 @@ function predictBridge(M, total, api, peak1h, shape) {
   const m = f.fitted_max;
   return {
     pt, lo: Math.max(0, pt - half), hi: pt + half, band: half,
-    r6h: c.r6, saturation: Math.min((c.season + c.lead) / f.sat_cap_in, 1),
+    r6h: c.r6, r2h: c.pk2, saturation: crestSat(M, c), level0: c.level0, level_at_burst: levelAtBurst(M, c),
     rain_to_notify: needed(6.5), rain_to_flood: needed(13.0),
     extrapolated: pt > m.crest_ft || total > m.total_rain_in || c.r6 > m.peak_6h_in,
   };
@@ -255,15 +297,22 @@ function correctedRain(F, M, h) {
   return h.om_in != null ? h.om_in * biasFactor(F, M, h.lead_h) : h.omc_in;   // null when Open-Meteo is down
 }
 /* What the crest model needs beyond the total, from hourly rain inside a storm
-   window: its heaviest 6 hours and the storm rain that falls before them. */
+   window: its heaviest 6 hours and the storm rain that falls before them, and
+   its heaviest 2 hours with the rain before those (all of it, and the last 3 h). */
 function burstOf(vals) {
   const sum = a => a.reduce((x, y) => x + y, 0);
-  let best = -1, at = 0;
-  for (let k = 0; k < Math.max(1, vals.length - 5); k++) {
-    const six = sum(vals.slice(k, k + 6));
-    if (six > best + 1e-9) { best = six; at = k; }
-  }
-  return { peak_6h_in: Math.max(0, best), lead_rain_in: sum(vals.slice(0, at)) };
+  const heaviest = n => {
+    let best = -1, at = 0;
+    for (let k = 0; k < Math.max(1, vals.length - n + 1); k++) {
+      const s = sum(vals.slice(k, k + n));
+      if (s > best + 1e-9) { best = s; at = k; }
+    }
+    return { best: Math.max(0, best), at };
+  };
+  const six = heaviest(6), two = heaviest(2);
+  return { peak_6h_in: six.best, lead_rain_in: sum(vals.slice(0, six.at)),
+           peak_2h_in: two.best, lead2_in: sum(vals.slice(0, two.at)), last3_in: sum(vals.slice(Math.max(0, two.at - 3), two.at)),
+           burst_h: two.at };
 }
 /* The same for a plan. planWindow results carry it already; the job's prefill
    does not, so it is read from the hourly table over the prefill's own window
@@ -274,11 +323,13 @@ function planShape(F, M, w) {
   const hourly = (F && F.hourly) || [];
   const season0 = (F && F.wetness && F.wetness.season_rain_in) ?? (F && F.prefill && F.prefill.season_rain_in) ?? 0;
   const i = w && w.onset ? hourly.findIndex(h => h.t >= w.onset.slice(0, 16)) : -1;
-  if (i < 0) return { season_in: season0 };
+  const start = startLevel(F, M, w && w.onset);
+  const lvl = { level0_ft: start.level0_ft, start, peak_1h_ref: w ? w.peak_1h_inhr : null };
+  if (i < 0) return { season_in: season0, ...lvl };
   const nws = w.source === "nws_grid";
   const rain = h => nws ? (h.nws_in || 0) : (correctedRain(F, M, h) ?? h.nws_in ?? 0);
   const stop = Math.min(i + ((M.planner || {}).storm_window_h || 48), F.prefill_horizon_h || 72);
-  return { ...burstOf(hourly.slice(i, Math.max(stop, i + 1)).map(rain)),
+  return { ...burstOf(hourly.slice(i, Math.max(stop, i + 1)).map(rain)), ...lvl,
            season_in: season0 + hourly.slice(0, i).reduce((a, h) => a + rain(h), 0) };
 }
 const PLAN_AHEAD_DAYS = 5;   // a 7-day forecast holds a full 48 h storm only for starts up to T+5
@@ -334,7 +385,8 @@ function planWindow(F, M, fromDate) {
   const wet = seg0.map((v, i) => v >= thr ? i : -1).filter(i => i >= 0);
   if (!wet.length) {
     return { ...base, dry: true, total_48h_in: r2(Math.max(0, bestS)), peak_1h_inhr: 0, onset: null, peak_at: null, end: null,
-             api_in: r2(apiAt(rows[0].lead_h)), beyond_h: 0, alt: {}, peak_alt: {} };
+             api_in: r2(apiAt(rows[0].lead_h)), beyond_h: 0, alt: {}, peak_alt: {},
+             level0_ft: startLevel(F, M, rows[0].t).level0_ft, start: startLevel(F, M, rows[0].t) };
   }
   const onset = bestI + wet[0];
   let pk = bestI, end = bestI + wet[wet.length - 1];
@@ -351,7 +403,8 @@ function planWindow(F, M, fromDate) {
     peak_1h_inhr: r2(useOM ? vals[pk] : nwsPk),
     onset: rows[onset].t, peak_at: rows[pk].t, end: rows[end].t,
     api_in: r2(apiAt(rows[onset].lead_h)),
-    ...burstOf(seg.map(rain)),
+    ...burstOf(seg.map(rain)), level0_ft: startLevel(F, M, rows[onset].t).level0_ft, start: startLevel(F, M, rows[onset].t),
+    peak_1h_ref: r2(useOM ? vals[pk] : nwsPk),
     season_in: ((F.wetness && F.wetness.season_rain_in) ?? pre.season_rain_in ?? 0)
       + hourly.filter(h => h.lead_h < rows[onset].lead_h).reduce((a, h) => a + rain(h), 0),
     pop_mean_pct: probs.length ? Math.round(probs.reduce((a, b) => a + b, 0) / probs.length) : null,

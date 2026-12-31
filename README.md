@@ -71,13 +71,24 @@ chips under each slider offer the other sources' numbers.
 
 All from `models.json`:
 
-- **Bridge Street crest** `peak_ft = 1.10 + 0.44 × total_in + 0.18 × API + 1.60 × heaviest_6h_in × saturation`,
+- **Bridge Street crest**, in two steps (`models.json → crest`, written by `analysis/crest_refit.py`):
+  1. `level_at_burst = 0.42 + 0.73 × level_at_start + 0.68 × rain_before_burst × saturation + 1.43 × rain_in_the_3h_before × saturation`:
+     the creek level when the storm's heaviest 2 hours begin (`crest.level`, typical error 0.5 ft).
+  2. `peak_ft = 1.51 + 0.31 × total_in + 0.13 × API + 0.08 × heaviest_6h_in × saturation + 0.90 × heaviest_2h_in × saturation × level_at_burst`,
   where `saturation = min((rain since Oct 1 + this storm's rain before its heaviest 6 h) / 10 in, 1)`
-  (`models.json → crest`; R² 0.80, n = 193 storms, winters 2018-19 to 2026-27, highest crest 13.8 ft).
-  The band is 35 % of the predicted crest, at least 1.2 ft; it held about nine storms in ten when
-  each winter was left out of the fit. Rain before Nov 2025 is Marin County's gauge at San Anselmo
+  (R² 0.84, n = 194 storms, winters 2018-19 to 2026-27, highest crest 15.91 ft).
+  The last term is why: on Dec 29, 2026 a 1.7-inch burst landed on a creek already at 7 ft and
+  the crest reached 15.91 ft, where the earlier three-term model (total, API, heaviest 6 h)
+  said 8.7 ft. The band is 35 % of the predicted crest, at least 1.2 ft; it held 95 % of storms when
+  each winter was left out of the fit. It still runs low on the biggest crests (0.6 ft on average
+  for crests of 6 ft or more, about 3 ft on Dec 29, 2026 with the rain known), and the planner says so.
+  `level_at_start` is the last Bridge Street reading in `forecast.json`, carried forward to the
+  onset by the creek's measured fall-back between storms (toward 2.1 ft, time constant 25 h;
+  `crest.level.recession`). The planner shows it in a box that can be overtyped with the current
+  reading on a storm day. Rain between now and the onset is not counted in it.
+  Rain before Nov 2025 is Marin County's gauge at San Anselmo
   fire station 19 (the Bridge Street site) scaled 6 % up to the house station, which it tracks at
-  r = 0.995. The heaviest 6 hours come from the hourly forecast behind each plan.
+  r = 0.995. The heaviest 6 and 2 hours come from the hourly forecast behind each plan.
   `python analysis/crest_refit.py fit` prints it against the alternatives. Last winter's two-input
   fit (`event_peak`: 1.19 + 0.93 × total + 0.33 × API, n = 24) is kept for the report page only.
 - **Rate-based cross-check**: the Layer 3A rising-limb model fed an estimated

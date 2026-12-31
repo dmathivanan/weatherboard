@@ -18,31 +18,64 @@
  },
  "crest": {
   "beta": [
-   1.0953,
-   0.4377,
-   0.1792,
-   1.5952
+   1.5054,
+   0.3135,
+   0.1318,
+   0.0831,
+   0.9037
   ],
   "cols": [
    "total_rain_in",
    "api_at_start",
-   "peak_6h_in x saturation"
+   "peak_6h_in x saturation",
+   "peak_2h_in x saturation x level_at_burst_ft"
   ],
+  "level": {
+   "beta": [
+    0.4223,
+    0.7286,
+    0.6811,
+    1.4305
+   ],
+   "cols": [
+    "level_at_start_ft",
+    "rain_before_burst_in x saturation",
+    "rain_3h_before_burst_in x saturation"
+   ],
+   "quiet_level_ft": 1.91,
+   "recession": {
+    "base_ft": 2.1,
+    "tau_h": 25.0,
+    "rmse_ft": 0.15,
+    "n": 4281,
+    "_note": "dry spells of 6 to 72 h starting above 2.3 ft; level after h hours = base + (level - base) x exp(-h / tau)"
+   },
+   "rmse_ft": 0.51,
+   "n": 397,
+   "_note": "Creek level when the heaviest 2 hours begin, from the level at the start of the plan and the rain between. The level at the start is the last gauge reading carried forward to the onset by `recession`; quiet_level_ft (the median level before a storm once the ground is saturated) stands in when there is no reading."
+  },
+  "shape": {
+   "pk2_per_pk1": 0.949,
+   "pk2_per_pk6": 0.214,
+   "pk2_share_of_pk6": 0.587,
+   "_note": "heaviest 2 h from the peak hour and the heaviest 6 h, for a plan typed in by hand"
+  },
   "sat_cap_in": 10.0,
   "band_frac": 0.35,
   "band_min_ft": 1.2,
-  "n": 193,
+  "n": 194,
   "seasons": "2018-2027",
-  "r2": 0.8015,
-  "residual_sd": 0.917,
-  "left_out_season_rmse_ft": 0.94,
-  "left_out_season_rmse_big_ft": 1.69,
+  "r2": 0.842,
+  "residual_sd": 0.891,
+  "left_out_season_rmse_ft": 1.0,
+  "left_out_season_rmse_big_ft": 2.15,
+  "big_storm_bias_ft": 0.59,
   "fitted_max": {
-   "crest_ft": 13.8,
+   "crest_ft": 15.91,
    "total_rain_in": 10.81,
    "peak_6h_in": 3.52
   },
-  "_note": "Bridge Street crest = b0 + b1 x storm total + b2 x wetness index at onset + b3 x heaviest 6 h x saturation, where saturation = min((rain since Oct 1 + this storm's rain before its heaviest 6 h) / sat_cap_in, 1). Fitted by analysis/crest_refit.py on the county gauge at San Anselmo since 2018 and the house station since Nov 2025. The band is band_frac x the crest, at least band_min_ft; it held about 90% of storms when each winter was left out of the fit."
+  "_note": "Bridge Street crest = b0 + b1 x storm total + b2 x wetness index at onset + b3 x heaviest 6 h x saturation + b4 x heaviest 2 h x saturation x creek level when those 2 hours begin (from `level`). Saturation = min((rain since Oct 1 + this storm's rain before its heaviest 6 h) / sat_cap_in, 1). Fitted by analysis/crest_refit.py on the county gauge at San Anselmo since 2018 and the house station since Nov 2025. The band is band_frac x the crest, at least band_min_ft. With each winter left out of the fit, crests of 6 ft or more still came in big_storm_bias_ft above the model on average, and Dec 29, 2026 (15.91 ft) by about 3 ft with the rain known."
  },
  "r6h_from_storm": {
   "beta": [
@@ -454,6 +487,6 @@
   "moderate": 16.3,
   "major": 17.8
  },
- "generated": "2026-12-27T02:19:11Z",
+ "generated": "2026-12-31T00:54:37Z",
  "_source": "analysis/export_models.py"
 }

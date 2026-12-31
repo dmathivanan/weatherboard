@@ -66,7 +66,7 @@ def main():
     m["event_peak"]["_note"] = ("Bridge Street crest from the storm total and the wetness index at onset. "
                                 "Fitted on a winter whose highest crest was 7.38 ft; above that it is extrapolation.")
     # The crest model the planner runs: nine winters, with the heaviest 6 hours on
-    # saturated ground as a third term. event_peak above stays as last winter's fit
+    # saturated ground and the heaviest 2 hours on the creek level they land on. event_peak above stays as last winter's fit
     # (the report page).
     m["crest"] = crest_refit.live_model()
     m["r6h_from_storm"] = ols(E, ["total_rain_in", "peak_rain_1h_in"], "peak_rain_6h_in")
@@ -137,9 +137,14 @@ def main():
     ct = pd.read_csv(crest_refit.TABLE)
     ct_start = pd.to_datetime(ct.start).dt.tz_localize(TZ, ambiguous="NaT", nonexistent="NaT")
 
-    def lead_rain(start):
+    def hindcast(e, start):
+        """The crest model on the storm that fell: from its row in the long table
+        (which has the heaviest 2 h and the creek level), else from events.csv alone."""
         gap = (ct_start - start).abs()
-        return float(ct.lead_rain_in[gap.idxmin()]) if gap.min() <= pd.Timedelta(hours=3) else 0.0
+        if gap.min() <= pd.Timedelta(hours=3):
+            return crest_refit.crest_predict_row(C, ct.loc[gap.idxmin()])
+        return crest_refit.crest_predict(C, e.total_rain_in, e.api_at_start, e.peak_rain_6h_in, 0.0,
+                                         e.season_rain_at_start_in, peak_1h=e.peak_rain_1h_in)
     rows = []
     for _, e in E.sort_values("start").iterrows():
         s = pd.to_datetime(e.start, utc=True).tz_convert(TZ)
@@ -151,8 +156,7 @@ def main():
                 f1 = round(float(seg.precipitation_previous_day1.sum()), 2)
                 f3 = round(float(seg.precipitation_previous_day3.sum()), 2)
         last_winter_fit = b[0] + b[1] * e.total_rain_in + b[2] * e.api_at_start
-        pred = crest_refit.crest_predict(C, e.total_rain_in, e.api_at_start, e.peak_rain_6h_in,
-                                         lead_rain(s), e.season_rain_at_start_in)
+        pred = hindcast(e, s)
         rows.append({
             "id": f"2025-26-{int(e.event):02d}", "season": "2025-26",
             "start_local": s.strftime("%Y-%m-%dT%H:%M"), "end_local": en.strftime("%Y-%m-%dT%H:%M"),

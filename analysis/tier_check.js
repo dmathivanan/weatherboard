@@ -44,7 +44,8 @@ function plan(label, w) {
                               onset: null, peakAt: null, end: null, ar_category: p.ar_category, flood_watch: p.flood_watch });
   const others = otherModelsPeak(w.onset, w.end);
   return { window: label, onset: w.onset || null, end: w.end || null, total_in: w.total_48h_in || 0, peak_1h_inhr: w.peak_1h_inhr || 0,
-           wetness_in: w.api_in, peak_6h_in: +o.bridge.r6h.toFixed(2), crest_ft: +o.bridge.pt.toFixed(2), crest_band_ft: [+o.bridge.lo.toFixed(1), +o.bridge.hi.toFixed(1)],
+           wetness_in: w.api_in, peak_6h_in: +o.bridge.r6h.toFixed(2), peak_2h_in: +o.bridge.r2h.toFixed(2),
+           creek_start_ft: +o.bridge.level0.toFixed(2), creek_at_burst_ft: o.bridge.level_at_burst == null ? null : +o.bridge.level_at_burst.toFixed(2), crest_ft: +o.bridge.pt.toFixed(2), crest_band_ft: [+o.bridge.lo.toFixed(1), +o.bridge.hi.toFixed(1)],
            sump_typical_s: Math.round((o.sump.typical || o.sump.mean).run_s), sump_worst_s: o.sump.worst ? Math.round(o.sump.worst.run_s) : null,
            tier: o.tier.tier, level: o.tier.level, reasons: o.tier.reasons,
            other_models_peak_1h: others, spike: others != null && (w.peak_1h_inhr || 0) > 2 * Math.max(others, 0.1) };
@@ -66,7 +67,7 @@ if (process.argv.includes("--json")) console.log(JSON.stringify(out, null, 1));
 else {
   console.log(`forecast ${out.forecast_generated} (${out.age_h} h old)${out.feeds_down.length ? " feeds down: " + out.feeds_down.join(", ") : ""}`);
   console.log(`highest tier: ${out.highest_tier.toUpperCase()}   alert (Prepare or higher): ${out.alert ? "YES" : "no"}`);
-  for (const x of plans) console.log(`  ${x.window}: ${x.tier}  ${x.total_in} in, peak ${x.peak_1h_inhr} in/hr, onset ${x.onset || "-"}; crest ${x.crest_ft} ft, `
+  for (const x of plans) console.log(`  ${x.window}: ${x.tier}  ${x.total_in} in, peak ${x.peak_1h_inhr} in/hr, onset ${x.onset || "-"}; crest ${x.crest_ft} ft (${x.peak_2h_in} in in 2 h on a creek near ${x.creek_at_burst_ft} ft), `
     + `sump ${x.sump_typical_s}-${x.sump_worst_s} s${x.spike ? "  [peak hour is a short-range spike: other models top out at " + x.other_models_peak_1h + "]" : ""}`
     + (x.reasons.length ? "\n      " + x.reasons.join("; ") : ""));
 }

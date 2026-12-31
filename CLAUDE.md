@@ -56,7 +56,7 @@ For anything `storm.py` does not print, read the same files with pandas (below).
 | `imports/PumpFuse.csv` | one row per primary-pump run: local time, watts, seconds | `update_data.py pump FILE` |
 | `imports/bridge_street.csv` | San Anselmo Creek at Bridge Street, stage ft (UTC) | `update_data.py bridge` (marin.onerain.com) |
 | `imports/county_rain_san_anselmo.csv`, `bridge_street_history.csv` | Marin County gauge at San Anselmo fire station 19: 5-min rain (wet steps only) since Oct 2018, and Bridge Street stage before Nov 2025 | `crest_refit.py fetch` (marin.onerain.com) |
-| `analysis/cache/crest_storms.csv` | one row per storm since 2018 (rain, heaviest 6 h, wetness, season rain, crest), for the crest model | `crest_refit.py table` |
+| `analysis/cache/crest_storms.csv`, `crest_level_rows.csv` | one row per storm since 2018 (rain, heaviest 6 h and 2 h, wetness, season rain, creek level before and at the burst, crest), and the rows that fit the creek level at the burst, for the crest model | `crest_refit.py table` |
 | `analysis/cache/usgs_YYYYMM.json` | Ross stage and flow, 15 min, one file per month | `update_data.py usgs` |
 | `analysis/cache/fcst_daily.csv`, `openmeteo_prevruns.json` | last winter's archived forecasts, for the forecast-skill work | fixed |
 | `analysis/cache/fcst_daily_2026_27.csv` | this season's archived Open-Meteo forecasts per day (one file per season) | `update_data.py forecast` |
@@ -113,7 +113,8 @@ hard-coded: `build_timeline.py` (`WINDOW_START`/`WINDOW_END`, the USGS months),
 The Bridge Street crest model is the exception: `models.json → crest` is fitted on every storm
 since 2018 (county gauge, then the house station) by `crest_refit.py` (`fetch`, `table`, `fit`);
 `export_models.py` writes it from `analysis/cache/crest_storms.csv`. Re-run `fetch` and `table`
-first to add new storms. `event_peak` (last winter's two-input fit) is kept for the report page.
+first to add new storms. It has two steps (the creek level when the heaviest 2 hours begin, then the
+crest); the planner's creek-level box and `planner.js` `startLevel` feed the first. `event_peak` (last winter's two-input fit) is kept for the report page.
 
 Run as-is it reproduces the committed files, except the sump run-length table
 (`stress_run_fit.json → rate_bins`), which covers the whole pump record and so picks up

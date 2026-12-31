@@ -88,13 +88,13 @@ dl.defs dd{margin:0;color:var(--mute)}
       <dt>Wetness</dt><dd>Antecedent precipitation index at the moment the storm began (0.9/day decay), in inches.</dd>
       <dt>Inflow</dt><dd>Water arriving at the sump pit, derived from the pump: seconds the primary pump ran in the busiest 15 minutes × 84 GPM rated capacity, averaged over that window. 84 is the ceiling; last winter's max was 42.65.</dd>
       <dt>Runs</dt><dd>Primary-pump starts during the storm and the 12 h after it.</dd>
-      <dt>Predicted</dt><dd>The crest model applied to the storm's actual rain (total and heaviest 6 hours), starting wetness and the season's rain so far, in both tables. The model is fitted on every storm since 2018, these included.</dd>
+      <dt>Predicted</dt><dd>The crest model applied to the storm's actual rain (total, heaviest 6 hours and heaviest 2 hours), starting wetness, the season's rain so far and the creek level before the rain, in both tables. The model is fitted on every storm since 2018, these included.</dd>
       <dt>Error</dt><dd>Predicted crest minus actual crest. Red when outside the model's band, which widens with the crest and holds about nine storms in ten.</dd>
     </dl>
   </section>
 </main>
 
-<script src="assets/planner.js?v=16"></script>
+<script src="assets/planner.js?v=17"></script>
 <script>
 (async () => {
   renderNav("storms");
@@ -272,7 +272,7 @@ dl.defs dd{margin:0;color:var(--mute)}
   if (cur.season) $("curtitle").textContent = "Winter " + cur.season;
   $("seasonsub").textContent = `this season · ${curRows.length} storm${curRows.length === 1 ? "" : "s"} over 0.10 in`;
   const flags = [...new Set(curStorms.map(s => s.notes).filter(Boolean))];
-  $("curnote").innerHTML = "Same columns as last winter, newest first. These storms were not used to fit the crest model, so the error column is an out-of-sample check. "
+  $("curnote").innerHTML = "Same columns as last winter, newest first. The crest model is refitted on every storm since 2018, so storms before its last refit helped fit it; only storms after that are an out-of-sample check. "
     + "A blank forecast means Open-Meteo's archive has not been read for those days yet; blank sump columns mean the pump log does not reach that storm."
     + (flags.length ? "<br>" + flags.map(esc).join("<br>") : "");
 
