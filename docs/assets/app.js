@@ -247,3 +247,47 @@ function windowPoints(arr, tKey, vKey, hours) {
   const since = Date.now() - hours * 3600e3;
   return toPoints(arr, tKey, vKey).filter(p => p.t >= since);
 }
+
+/* Creek water at the back of the house, from the live Bridge Street readings
+   (rule: models.json -> planner.street_water; two events, a rule of thumb).
+   points: [{t, v}] oldest first. Returns null when the creek is nowhere near, or
+   {stage, lines[]} with clock times. */
+function streetWaterLive(points, S, now) {
+  const p = (points || []).filter(x => x.v != null && x.t >= now - 6 * 3600e3);
+  if (!S || p.length < 2) return null;
+  const cur = p[p.length - 1], mx = Math.max(...p.map(x => x.v));
+  if (mx < 11.14) return null;
+  const upCross = L => {            // the last time the creek rose through L, interpolated between readings
+    for (let i = p.length - 1; i > 0; i--)
+      if (p[i - 1].v < L && p[i].v >= L) return p[i - 1].t + (L - p[i - 1].v) / (p[i].v - p[i - 1].v) * (p[i].t - p[i - 1].t);
+    return null;
+  };
+  const span = (t, m) => `${hhmm(t + m[0] * 60e3)} to ${hhmm(t + m[1] * 60e3)}`;
+  const t13 = upCross(S.watch_ft), t15 = upCross(S.likely_ft), lines = [];
+  const back = p.filter(x => x.t <= cur.t - 20 * 60e3).pop() || p[0];
+  const rate = cur.t > back.t ? (cur.v - back.v) / ((cur.t - back.t) / 3600e3) : 0;   // ft/hr over the last 20+ min
+  let stage = "near";
+  if (t15 != null && cur.v >= S.watch_ft) {
+    stage = "likely";
+    lines.push(`Passed ${S.likely_ft} ft at ${hhmm(t15)}. On ${S.event} water reached the back garage ${S.min_after_15ft[0]} to ${S.min_after_15ft[1]} min after that: about ${span(t15, S.min_after_15ft)}.`);
+    // the gauge reports only on change, so silence up here means the level is flat: the creek is spilling
+    const quiet = (now - cur.t) / 60e3;
+    if (cur.v >= S.likely_ft && quiet >= 12 && (stage = "spilling"))
+      lines.push(`No new reading for ${Math.round(quiet)} min at ${cur.v.toFixed(1)} ft: the creek has probably left its banks. Water about ${S.min_after_crest[0]} to ${S.min_after_crest[1]} min after it stopped rising: ${span(cur.t, S.min_after_crest)}.`);
+  } else if (t13 != null && cur.v >= S.watch_ft) {
+    stage = "horn";
+    lines.push(`Passed ${S.watch_ft} ft (flood horn) at ${hhmm(t13)}. If it keeps rising to about ${Math.round(S.water_ft)} ft, ${S.event} timing puts water at the back garage about ${span(t13, S.min_after_13ft)}.`);
+    if (rate > 0.3) lines.push(`Rising ${rate.toFixed(1)} ft/hr: ${S.likely_ft} ft about ${hhmm(cur.t + (S.likely_ft - cur.v) / rate * 3600e3)} at this rate.`);
+    else lines.push(`Not rising now (${rate.toFixed(1)} ft/hr). In Oct 2021 it peaked at ${S.no_water_ft} ft and no water reached the house.`);
+  } else if (cur.v < S.watch_ft && rate > 0.3) {
+    lines.push(`Rising ${rate.toFixed(1)} ft/hr: ${S.watch_ft} ft (flood horn) about ${hhmm(cur.t + (S.watch_ft - cur.v) / rate * 3600e3)} at this rate. On ${S.event} water reached the back garage ${S.min_after_13ft[0]} to ${S.min_after_13ft[1]} min after the horn.`);
+  } else if (t13 != null) {
+    stage = "falling";
+    lines.push(mx >= S.likely_ft
+      ? `Back under ${S.watch_ft} ft after ${mx.toFixed(1)} ft. On ${S.event} water kept running past the house for more than an hour after the creek fell below ${S.watch_ft} ft.`
+      : `Back under ${S.watch_ft} ft after peaking at ${mx.toFixed(1)} ft. In Oct 2021 a ${S.no_water_ft} ft peak did not reach the house.`);
+  } else return null;
+  if ((stage === "likely" || stage === "horn") && rate > 0.3)
+    lines.push(`If the gauge stops rising near ${Math.round(S.water_ft)} ft the creek is out of its banks: water about ${S.min_after_crest[0]} to ${S.min_after_crest[1]} min later.`);
+  return { stage, lines };
+}

@@ -47,6 +47,7 @@ function plan(label, w) {
            wetness_in: w.api_in, peak_6h_in: +o.bridge.r6h.toFixed(2), peak_2h_in: +o.bridge.r2h.toFixed(2),
            creek_start_ft: +o.bridge.level0.toFixed(2), creek_at_burst_ft: o.bridge.level_at_burst == null ? null : +o.bridge.level_at_burst.toFixed(2), crest_ft: +o.bridge.pt.toFixed(2), crest_band_ft: [+o.bridge.lo.toFixed(1), +o.bridge.hi.toFixed(1)],
            sump_typical_s: Math.round((o.sump.typical || o.sump.mean).run_s), sump_worst_s: o.sump.worst ? Math.round(o.sump.worst.run_s) : null,
+           street_water: o.street ? o.street.level : null,
            tier: o.tier.tier, level: o.tier.level, reasons: o.tier.reasons,
            other_models_peak_1h: others, spike: others != null && (w.peak_1h_inhr || 0) > 2 * Math.max(others, 0.1) };
 }

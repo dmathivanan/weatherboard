@@ -91,6 +91,13 @@ All from `models.json`:
   r = 0.995. The heaviest 6 and 2 hours come from the hourly forecast behind each plan.
   `python analysis/crest_refit.py fit` prints it against the alternatives. Last winter's two-input
   fit (`event_peak`: 1.19 + 0.93 × total + 0.33 × API, n = 24) is kept for the report page only.
+- **Creek water at the back of the house** (`config.json → planner.street_water`): a rule of thumb from
+  two events, not a fit. On Dec 29, 2026 water reached the back garage 81 to 91 min after Bridge Street
+  passed 13 ft, 58 to 68 min after 15 ft, and 31 to 41 min after the gauge stopped rising at 15.91 ft
+  (it went silent for half an hour there: the creek was out of its banks). On Oct 24, 2021 a 13.80 ft
+  crest did not reach the house. The planner shows "possible" when the top of the crest range reaches
+  15 ft and "likely" when the crest itself does, with clock times; `creek.html` runs the same clock on
+  the live readings (`app.js` `streetWaterLive`). Add each new event to the config block.
 - **Rate-based cross-check**: the Layer 3A rising-limb model fed an estimated
   heaviest-6-hour rain (`r6h_from_storm`, R² 0.83).
 - **Ross equivalent** from `bridge = 0.767 × ross − 1.96` (R² 0.997), with the

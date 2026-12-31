@@ -135,7 +135,8 @@ running check; storms after the last `crest_refit.py table` run are out of sampl
 
 ## Where things are
 - `docs/*.html`, `docs/assets/planner.js` — the pages; all models run client-side.
-- `config.json` — thresholds, tier ladder, checklist, bias factors.
+- `config.json` — thresholds, tier ladder, checklist, bias factors, and `planner.street_water` (when creek
+  water reaches the back of the house: two events, see README; `export_models.py` copies it to `models.json`).
 - `docs/data/storms.json` — this season's storm catalog, generated (see "The storms page").
 - `docs/data/models.json`, `storms_2025_26.json` — written by `analysis/export_models.py`.
 - `forecast.py`, `fetchers.py` — the six-hour job; each feed is isolated by `safe()`.

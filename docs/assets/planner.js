@@ -262,6 +262,19 @@ function checklist(M, tierLevel, onsetMs, crestMs) {
   }).sort((a, b) => (a.due ?? Infinity) - (b.due ?? Infinity));
 }
 
+/* Creek water at the back of the house (planner.street_water in config.json: two
+   events, a rule of thumb). "likely" when the predicted crest reaches the level
+   it took, "possible" when only the top of the range does. The clock runs from
+   the crest: the water left the creek when it stopped rising and took about
+   half an hour overland. */
+function streetWater(M, bridge, crestMs) {
+  const S = (M.planner || {}).street_water;
+  if (!S) return null;
+  const level = bridge.pt >= S.likely_ft ? "likely" : bridge.hi >= S.likely_ft ? "possible" : "no";
+  const at = m => crestMs != null ? crestMs + m * 60e3 : null;
+  return { level, from: at(S.min_after_crest[0]), to: at(S.min_after_crest[1]), horn: at(-S.horn_to_crest_min), rule: S };
+}
+
 /* One call that does everything the planner needs for a set of inputs. */
 function evaluatePlan(M, inp) {
   const bridge = predictBridge(M, inp.total, inp.api, inp.peak1h, inp.shape || { season_in: inp.season || 0 });
@@ -273,6 +286,7 @@ function evaluatePlan(M, inp) {
   const lag = (M.timing && M.timing.lag_peak_rain_to_crest_h) || M.planner.lag_peak_rain_to_crest_h || 1;
   out.lagH = Math.max(1, Math.round(lag * 2) / 2);   // never less than an hour, half-hour steps
   out.crestMs = inp.peakAt != null ? inp.peakAt + out.lagH * 3600e3 : null;
+  out.street = streetWater(M, bridge, out.crestMs);
   out.checklist = checklist(M, out.tier.level, inp.onset, out.crestMs);
   return out;
 }

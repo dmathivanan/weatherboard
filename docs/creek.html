@@ -36,6 +36,7 @@
         <div class="tile"><div class="v" id="sa6">–<small>ft</small></div><div class="k">6 h ago</div></div>
       </div>
       <p class="note" id="sapeak"></p>
+      <p class="note" id="streetwater" hidden style="border-left:3px solid #dc2626;padding-left:8px;color:var(--ink)"></p>
       <div class="secondary" id="townstages"></div>
     </section>
 
@@ -56,7 +57,7 @@
 </main>
 
 <script src="assets/live.js?v=11"></script>
-<script src="assets/app.js?v=9"></script>
+<script src="assets/app.js?v=10"></script>
 <script>
 // merge two [{t,v}] sources, dedupe by minute, sort, window to N hours
 function mergeSeries(a, b, hours) {
@@ -142,6 +143,14 @@ boot("creek", (latest, history) => {
   sap += saFc ? ` NWS forecasts a crest of ${fmt(saFc.v)} ft at ${hhmm(saFc.t)}.`
               : " No NWS crest forecast issued right now (only during expected storms).";
   $("sapeak").textContent = sap;
+
+  // creek water at the back of the house: the Dec 29, 2026 clock, run on the live readings
+  (window._streetRule ||= fetch("data/models.json").then(r => r.json()).then(m => (m.planner || {}).street_water).catch(() => null))
+    .then(S => {
+      const sw = streetWaterLive(sa, S, Date.now()), el = $("streetwater");
+      el.hidden = !sw;
+      if (sw) el.innerHTML = "<b>Creek water at the back garage</b><br>" + sw.lines.join("<br>") + "<br><span style='color:var(--mute)'>Two events (Dec 2026, Oct 2021): a rule of thumb.</span>";
+    });
 
   // Town flood stages — one bulleted line each: "Stage 2  6.5 ft: Notify public"
   $("townstages").innerHTML =

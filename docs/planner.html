@@ -142,6 +142,7 @@ table.mdl td small{color:var(--mute);font-size:.74rem}
           <div class="row"><span>To 13 ft (water at 730 SA Ave)</span><span class="v" id="d13">–</span></div>
           <div class="row"><span>Rate-based cross-check (6-h model)</span><span class="v" id="cross">–</span></div>
           <div class="row"><span>Creek crest expected</span><span class="v" id="crest">–</span></div>
+          <div class="row"><span>Creek water at the back garage</span><span class="v" id="street">–</span></div>
         </div>
         <div class="warn" id="bwarn"></div>
       </section>
@@ -193,7 +194,7 @@ table.mdl td small{color:var(--mute);font-size:.74rem}
   </section>
 </main>
 
-<script src="assets/planner.js?v=17"></script>
+<script src="assets/planner.js?v=18"></script>
 <script>
 (async () => {
   renderNav("planner");
@@ -393,6 +394,7 @@ table.mdl td small{color:var(--mute);font-size:.74rem}
           peak_2h_in: base.peak_2h_in * k, lead2_in: base.lead2_in * k, last3_in: base.last3_in * k,
           peak_1h_ref: base.peak_1h_ref != null ? base.peak_1h_ref * k : null, level0_ft };
   }
+  const hhmm2 = ms => new Intl.DateTimeFormat("en-US", { timeZone: TZ, hour: "numeric", minute: "2-digit" }).format(new Date(ms));
   let last = null;
   function run() {
     const inp = inputs();
@@ -434,6 +436,14 @@ table.mdl td small{color:var(--mute);font-size:.74rem}
     if (b.extrapolated) warns.push(`Beyond the record since 2018 (highest crest ${M.crest.fitted_max.crest_ft} ft, largest storm ${M.crest.fitted_max.total_rain_in}", heaviest 6 h ${M.crest.fitted_max.peak_6h_in}"): untested up there.`);
     if (b.hi >= 6.5 && M.crest.big_storm_bias_ft != null) warns.push(`The model runs low on the biggest crests: with each winter left out of the fit, crests of 6 ft or more came in ${fmt(M.crest.big_storm_bias_ft, 1)} ft above it on average, and Dec 29, 2026 (15.9 ft) about 3 ft above it even with the rain known. Plan for the top of the range.`);
     if (b.pt >= 6.5) warns.push("Past the notify line the Ross mapping is still inside its fitted range; the 13 ft line is a 1.6× extrapolation.");
+    const sw = out.street;
+    if (sw) {
+      const R = sw.rule, when = sw.from ? `about ${whenStr(sw.from)} to ${hhmm2(sw.to)}` : "";
+      $("street").innerHTML = sw.level === "no"
+        ? `not expected <span class="u">top of the range ${fmt(b.hi, 1)} ft; it took ${fmt(R.water_ft, 1)} ft</span>`
+        : `<span class="bad">${sw.level}</span> ${when}`;
+      if (sw.level !== "no") warns.push(`Creek water at the house: on ${R.event} it reached the back garage ${R.min_after_13ft[0]} to ${R.min_after_13ft[1]} min after Bridge St passed 13 ft (the flood horn${sw.horn ? ", here about " + whenStr(sw.horn) : ""}), ${R.min_after_15ft[0]} to ${R.min_after_15ft[1]} min after 15 ft, and ${R.min_after_crest[0]} to ${R.min_after_crest[1]} min after the creek stopped rising at ${fmt(R.water_ft, 1)} ft. A ${fmt(R.no_water_ft, 1)} ft crest in Oct 2021 did not reach the house. Two events: a rule of thumb.`);
+    }
     $("bwarn").innerHTML = warns.join("<br>");
 
     // sump
@@ -473,7 +483,7 @@ table.mdl td small{color:var(--mute);font-size:.74rem}
       const rel = c.due == null ? "" : (c.due < now ? "passed" : relTime(c.due - now));
       return `<li class="${c.active ? "" : "off"}${c.due != null && c.due < now && c.active ? " past" : ""}">
         <span class="due">${c.due == null ? "–" : whenStr(c.due)}<small>${rel}</small></span>
-        <span>${c.task}<br><span class="need">${c.when === "crest" ? "before crest" : "before rain"} ${Math.abs(c.offset_h)} h · ${c.needLabel}+</span></span></li>`;
+        <span>${c.task}<br><span class="need">${c.when === "crest" ? "before crest" : "before rain"} ${Math.abs(c.offset_h) < 1 ? Math.round(Math.abs(c.offset_h) * 60) + " min" : Math.abs(c.offset_h) + " h"} · ${c.needLabel}+</span></span></li>`;
     }).join("");
   }
   /* Bay tides beside the creek crest. Information only: a year of record shows no

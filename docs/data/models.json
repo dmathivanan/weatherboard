@@ -443,12 +443,39 @@
     "min_tier": "act"
    },
    {
+    "task": "Flood horn (13 ft at Bridge St): cars to high ground, barrier in at the basement door, nothing left on the garage floor. On Dec 29, 2026 creek water reached the back garage 80 to 90 min after the horn",
+    "when": "crest",
+    "offset_h": -0.8,
+    "min_tier": "emergency"
+   },
+   {
     "task": "Shut off power to basement outlets below 12 in; move to the upper floor",
     "when": "crest",
     "offset_h": -1,
     "min_tier": "emergency"
    }
   ],
+  "street_water": {
+   "_note": "Creek water reaching the back of the house (it comes overland from the north). Two events only, so this is a rule of thumb, not a fit. Dec 29, 2026: Bridge Street passed 13 ft at 6:39 PM and 15 ft at 7:02 PM, stopped rising at 15.91 ft at 7:29 PM (the gauge sent nothing for 31 min, which is what a creek out of its banks looks like), and water reached the back garage at 8:00-8:10 PM. Oct 24, 2021: crest 13.80 ft, 58 min above 13 ft, no water at the house. So the level that starts it is between 13.8 and 15.9 ft.",
+   "watch_ft": 13.0,
+   "likely_ft": 15.0,
+   "no_water_ft": 13.8,
+   "water_ft": 15.9,
+   "min_after_13ft": [
+    81,
+    91
+   ],
+   "min_after_15ft": [
+    58,
+    68
+   ],
+   "min_after_crest": [
+    31,
+    41
+   ],
+   "horn_to_crest_min": 50,
+   "event": "Dec 29, 2026"
+  },
   "peak_24h_fraction_of_48h": 0.8,
   "_peak_24h_note": "For a 48-h storm the heaviest 24 h held 75-99% of the total last winter (events.csv); 0.8 converts the 48-h slider to the 24-h quantity the Prepare rule was written for."
  },
@@ -487,6 +514,6 @@
   "moderate": 16.3,
   "major": 17.8
  },
- "generated": "2026-12-31T00:54:37Z",
+ "generated": "2026-12-31T05:18:00Z",
  "_source": "analysis/export_models.py"
 }
